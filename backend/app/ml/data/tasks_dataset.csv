@@ -1,0 +1,433 @@
+text,category,language,source
+"Revise operating systems paging and deadlocks before midterm",Education,en,synthetic_demo
+"Complete DBMS normalization assignment ER diagram",Education,en,synthetic_demo
+"Solve previous year university calculus question papers",Education,en,synthetic_demo
+"Read chapter five of computer networks textbook on TCP congestion",Education,en,synthetic_demo
+"Finish machine learning lab notebook on decision trees",Education,en,synthetic_demo
+"Prepare seminar slides on compiler lexical analysis",Education,en,synthetic_demo
+"Submit physics optics practical record to department lab",Education,en,synthetic_demo
+"Watch linear algebra eigenvalues lecture and summarize notes",Education,en,synthetic_demo
+"Review probability distributions formulas for semester exam",Education,en,synthetic_demo
+"Debug linked list and recursion tutorial problems from class",Education,en,synthetic_demo
+"Borrow reference book on software engineering from college library",Education,en,synthetic_demo
+"Write literature survey summary for BTech minor project report",Education,en,synthetic_demo
+"Attend extra doubt clearing class for discrete mathematics",Education,en,synthetic_demo
+"Memorize SQL joins and ACID properties for viva tomorrow",Education,en,synthetic_demo
+"Outline thesis abstract and problem statement for advisor review",Education,en,synthetic_demo
+"Organize handwritten thermodynamics lecture notes by topic",Education,en,synthetic_demo
+"Complete Coursera quiz on convolutional neural networks",Education,en,synthetic_demo
+"Translate Sanskrit grammar exercises for elective course",Education,en,synthetic_demo
+"Collect marked answer sheets from mathematics professor",Education,en,synthetic_demo
+"Study microprocessor 8085 instruction set timing diagrams",Education,en,synthetic_demo
+"Register for university NPTEL cloud computing certification exam",Education,en,synthetic_demo
+"Make flashcards for organic chemistry reaction mechanisms",Education,en,synthetic_demo
+"Group study call to discuss graph coloring theorem proof",Education,en,synthetic_demo
+"Download syllabus PDF and plan semester exam timetable",Education,en,synthetic_demo
+"Kal exam hai isliye DSA heaps aur trie revise karna hai",Education,hinglish,synthetic_demo
+"Operating system ka assignment Friday tak submit karna hai",Education,hinglish,synthetic_demo
+"DBMS ke notes banana hai normalization aur indexing par",Education,hinglish,synthetic_demo
+"Maths ki tutorial sheet ke saare integration questions solve karo",Education,hinglish,synthetic_demo
+"College library se python programming ki book issue karwani hai",Education,hinglish,synthetic_demo
+"Semester exam ke liye previous year papers practice karne hain",Education,hinglish,synthetic_demo
+"Computer networks lecture ka recording dekhkar summary likhni hai",Education,hinglish,synthetic_demo
+"Physics lab file complete karke maam se sign karwana hai",Education,hinglish,synthetic_demo
+"Machine learning viva ki taiyari karni hai bias variance par",Education,hinglish,synthetic_demo
+"Digital electronics ke boolean algebra numerical solve karna hai",Education,hinglish,synthetic_demo
+"Group project presentation ke slides ready karne hain class ke liye",Education,hinglish,synthetic_demo
+"Discrete maths ke graph theory theorems yaad karne hain",Education,hinglish,synthetic_demo
+"Final year thesis proposal professor ko email karna hai",Education,hinglish,synthetic_demo
+"Java oops concepts ka homework notebook mein likhna hai",Education,hinglish,synthetic_demo
+"Midterm quiz ke liye probability aur statistics formulas padhna hai",Education,hinglish,synthetic_demo
+"Coding lab manual ka output printout nikalwana hai college mein",Education,hinglish,synthetic_demo
+"Economics elective ka essay draft submit karna hai LMS portal par",Education,hinglish,synthetic_demo
+"Online lecture attend karna hai artificial intelligence search par",Education,hinglish,synthetic_demo
+"Doubt session mein sir se dynamic programming poochhna hai",Education,hinglish,synthetic_demo
+"Naye semester ka course registration aur timetable check karna hai",Education,hinglish,synthetic_demo
+"परीक्षा के लिए डेटा स्ट्रक्चर और एल्गोरिदम का रिवीजन करना",Education,hi,synthetic_demo
+"कंप्यूटर नेटवर्क का असाइनमेंट कल कॉलेज में जमा करना है",Education,hi,synthetic_demo
+"गणित के पिछले साल के प्रश्न पत्र हल करने हैं",Education,hi,synthetic_demo
+"भौतिकी प्रयोगशाला की फाइल पूरी करके शिक्षक से जांच करवानी है",Education,hi,synthetic_demo
+"पुस्तकालय से ऑपरेटिंग सिस्टम की किताब वापस करनी है",Education,hi,synthetic_demo
+"सेमेस्टर परीक्षा के लिए समय सारणी बनानी है",Education,hi,synthetic_demo
+"डेटाबेस प्रबंधन प्रणाली के नोट्स तैयार करने हैं",Education,hi,synthetic_demo
+"कृत्रिम बुद्धिमत्ता विषय पर सेमिनार की प्रस्तुति बनानी है",Education,hi,synthetic_demo
+"अर्थशास्त्र के अध्याय चार का सारांश कॉपी में लिखना है",Education,hi,synthetic_demo
+"प्रोजेक्ट रिपोर्ट की रूपरेखा प्रोफेसर को दिखानी है",Education,hi,synthetic_demo
+"ऑनलाइन कक्षा में शामिल होकर मुख्य बिंदु नोट करने हैं",Education,hi,synthetic_demo
+"वायवा के लिए मुख्य सूत्र और परिभाषाएं याद करनी हैं",Education,hi,synthetic_demo
+"रसायन विज्ञान के अभ्यास प्रश्न पूरे करने हैं",Education,hi,synthetic_demo
+"डिजिटल लॉजिक के आरेख साफ कॉपी में बनाने हैं",Education,hi,synthetic_demo
+"नए कोर्स के लिए कॉलेज पोर्टल पर पंजीकरण करना है",Education,hi,synthetic_demo
+"समूह अध्ययन सत्र में ट्री और ग्राफ के प्रश्न समझना",Education,hi,synthetic_demo
+"Update ATS-friendly resume with latest FastAPI backend project",Career,en,synthetic_demo
+"Apply for summer software engineering internship at three startups",Career,en,synthetic_demo
+"Practice two medium LeetCode dynamic programming questions for interviews",Career,en,synthetic_demo
+"Schedule mock behavioral interview with college placement mentor",Career,en,synthetic_demo
+"Polish LinkedIn headline summary and featured GitHub repositories",Career,en,synthetic_demo
+"Write tailored cover letter for data analyst trainee role",Career,en,synthetic_demo
+"Follow up with HR recruiter after technical screening round",Career,en,synthetic_demo
+"Prepare STAR stories describing internship debugging achievements",Career,en,synthetic_demo
+"Research product manager career path and required certifications",Career,en,synthetic_demo
+"Request recommendation letter from department head for fellowship",Career,en,synthetic_demo
+"Attend campus placement pre-talk webinar hosted by tech firm",Career,en,synthetic_demo
+"Review system design fundamentals load balancing and caching for interview",Career,en,synthetic_demo
+"Network with alumni working as ML engineers on LinkedIn",Career,en,synthetic_demo
+"Refactor GitHub portfolio README with live screenshots and metrics",Career,en,synthetic_demo
+"Solve timed online coding assessment practice test on HackerRank",Career,en,synthetic_demo
+"Prepare thoughtful questions to ask hiring manager tomorrow",Career,en,synthetic_demo
+"Register profile on Superset campus placement cell portal",Career,en,synthetic_demo
+"Compare full-time job offers compensation and relocation terms",Career,en,synthetic_demo
+"Practice whiteboard explanation of REST API architecture",Career,en,synthetic_demo
+"Clean up old repositories and pin top projects on GitHub",Career,en,synthetic_demo
+"Study SQL window functions frequently asked in placement tests",Career,en,synthetic_demo
+"Update personal portfolio website contact section and CV download link",Career,en,synthetic_demo
+"Send thank you note to interviewer after final panel round",Career,en,synthetic_demo
+"Take aptitude mock test quantitative reasoning for campus drive",Career,en,synthetic_demo
+"Resume update karke software engineer internship ke liye apply karna hai",Career,hinglish,synthetic_demo
+"Placement interview ke liye mock practice friend ke saath schedule karo",Career,hinglish,synthetic_demo
+"LinkedIn profile aur GitHub projects ko recruiter ready banana hai",Career,hinglish,synthetic_demo
+"HR ko interview ke baad polite follow up email bhejna hai",Career,hinglish,synthetic_demo
+"Aptitude test aur logical reasoning questions practice karne hain",Career,hinglish,synthetic_demo
+"LeetCode par graphs aur trees ke interview questions solve karo",Career,hinglish,synthetic_demo
+"Campus placement drive ke liye formal shirt aur folder ready rakho",Career,hinglish,synthetic_demo
+"Cover letter likhna hai data science intern role ke liye",Career,hinglish,synthetic_demo
+"Senior alumni se referral maangna hai backend developer vacancy ke liye",Career,hinglish,synthetic_demo
+"System design basics interview ke liye revise karne hain",Career,hinglish,synthetic_demo
+"Portfolio website mein naye projects ke screenshots add karne hain",Career,hinglish,synthetic_demo
+"Naukri portal aur Internshala par naye openings check karne hain",Career,hinglish,synthetic_demo
+"Coding round ke liye timed assessment practice karna hai",Career,hinglish,synthetic_demo
+"Technical interview mein intro aur project pitch prepare karo",Career,hinglish,synthetic_demo
+"Placement cell mein marksheet aur resume PDF upload karna hai",Career,hinglish,synthetic_demo
+"Offer letter ke terms aur CTC breakup carefully compare karna hai",Career,hinglish,synthetic_demo
+"Hackathon certificate aur badge LinkedIn par share karna hai",Career,hinglish,synthetic_demo
+"Referral ke liye company careers page se job ID note karo",Career,hinglish,synthetic_demo
+"Behavioural questions ke liye real team examples taiyar karo",Career,hinglish,synthetic_demo
+"Python developer internship ke assessment link par test dena hai",Career,hinglish,synthetic_demo
+"सॉफ्टवेयर इंजीनियर इंटर्नशिप के लिए रिज्यूमे अपडेट करना है",Career,hi,synthetic_demo
+"कैंपस प्लेसमेंट साक्षात्कार के लिए मॉक अभ्यास करना है",Career,hi,synthetic_demo
+"लिंक्डइन प्रोफाइल और गिटहब पोर्टफोलियो को बेहतर बनाना है",Career,hi,synthetic_demo
+"भर्ती प्रबंधक को साक्षात्कार के बाद धन्यवाद ईमेल भेजना है",Career,hi,synthetic_demo
+"कोडिंग परीक्षा के लिए ऑनलाइन अभ्यास टेस्ट देना है",Career,hi,synthetic_demo
+"नौकरी आवेदन के साथ कस्टमाइज्ड कवर लेटर तैयार करना है",Career,hi,synthetic_demo
+"वरिष्ठ पूर्व छात्रों से करियर मार्गदर्शन और रेफरल मांगना",Career,hi,synthetic_demo
+"एप्टीट्यूड और तार्किक क्षमता के प्रश्न हल करने हैं",Career,hi,synthetic_demo
+"प्रोजेक्ट डेमो और तकनीकी परिचय का अभ्यास करना है",Career,hi,synthetic_demo
+"नए जॉब ऑफर और सैलरी पैकेज की तुलना करनी है",Career,hi,synthetic_demo
+"प्लेसमेंट सेल पोर्टल पर सभी प्रमाणपत्र अपलोड करना",Career,hi,synthetic_demo
+"प्रोफेसर से अनुशंसा पत्र प्राप्त करने के लिए अनुरोध भेजना",Career,hi,synthetic_demo
+"कंपनी वेबिनार में भाग लेकर करियर अवसर समझना",Career,hi,synthetic_demo
+"तकनीकी साक्षात्कार के लिए सिस्टम डिजाइन प्रश्न दोहराना",Career,hi,synthetic_demo
+"डेटा विश्लेषक पद के लिए तीन कंपनियों में आवेदन करना",Career,hi,synthetic_demo
+"रिज्यूमे की गलतियां जांचकर नया पीडीएफ डाउनलोड करना",Career,hi,synthetic_demo
+"Fix production authentication bug reported by QA team on Jira",Work,en,synthetic_demo
+"Prepare sprint planning agenda and estimate backlog tickets",Work,en,synthetic_demo
+"Review teammate pull request for payment gateway webhook handler",Work,en,synthetic_demo
+"Send weekly project status report to engineering manager",Work,en,synthetic_demo
+"Attend daily standup meeting and share blocker updates",Work,en,synthetic_demo
+"Draft API contract specification document for mobile client team",Work,en,synthetic_demo
+"Deploy staging release and verify database migration scripts",Work,en,synthetic_demo
+"Respond to client feedback emails regarding dashboard export feature",Work,en,synthetic_demo
+"Create onboarding checklist for newly joined backend intern",Work,en,synthetic_demo
+"Investigate high CPU latency alert on analytics microservice",Work,en,synthetic_demo
+"Run quarterly client demo presentation with sales lead",Work,en,synthetic_demo
+"Update Confluence runbook with Redis failover steps",Work,en,synthetic_demo
+"Coordinate release rollback plan with DevOps engineer",Work,en,synthetic_demo
+"Write unit tests covering edge cases in invoice export service",Work,en,synthetic_demo
+"Archive completed Jira epic tickets before sprint retrospective",Work,en,synthetic_demo
+"Approve timesheets and leave requests for junior developers",Work,en,synthetic_demo
+"Schedule architecture sync with frontend and QA leads",Work,en,synthetic_demo
+"Triage incoming customer support escalations in Zendesk",Work,en,synthetic_demo
+"Refactor legacy report generator script to reduce runtime",Work,en,synthetic_demo
+"Submit quarterly OKR progress metrics in company tracker",Work,en,synthetic_demo
+"Prepare product requirement document for notification preferences",Work,en,synthetic_demo
+"Sync with design team on finalized Figma handoff specs",Work,en,synthetic_demo
+"Check CI pipeline failure on main branch and patch flaky test",Work,en,synthetic_demo
+"Conduct post-incident root cause review meeting with SRE team",Work,en,synthetic_demo
+"Office standup meeting mein sprint blockers update karne hain",Work,hinglish,synthetic_demo
+"Client ko weekly progress report email karni hai sham 5 baje tak",Work,hinglish,synthetic_demo
+"Jira par assign kiye gaye login bug ticket ko fix karna hai",Work,hinglish,synthetic_demo
+"Team member ka pull request review karke comments dene hain",Work,hinglish,synthetic_demo
+"Staging server par naya backend release deploy aur test karo",Work,hinglish,synthetic_demo
+"Manager ke saath quarterly OKR review call attend karni hai",Work,hinglish,synthetic_demo
+"Product demo presentation client ke liye ready rakhni hai",Work,hinglish,synthetic_demo
+"QA team ne jo regression issues bheje hain unhe resolve karo",Work,hinglish,synthetic_demo
+"Sprint retrospective notes Confluence par update karne hain",Work,hinglish,synthetic_demo
+"DevOps team ke saath production alert investigate karna hai",Work,hinglish,synthetic_demo
+"Naye teammate ko repository setup aur onboarding explain karo",Work,hinglish,synthetic_demo
+"Client feedback ke hisaab se dashboard UI bug patch karna hai",Work,hinglish,synthetic_demo
+"Timesheet submit karni hai Friday evening se pehle office portal par",Work,hinglish,synthetic_demo
+"Slack par design lead se updated Figma link confirm karna hai",Work,hinglish,synthetic_demo
+"CI build fail ho raha hai test case fix karke push karo",Work,hinglish,synthetic_demo
+"Vendor meeting ke minutes draft karke sabko share karne hain",Work,hinglish,synthetic_demo
+"API documentation swagger specs frontend team ko bhejne hain",Work,hinglish,synthetic_demo
+"Backlog grooming session mein tasks estimate karne hain",Work,hinglish,synthetic_demo
+"Customer escalation ticket par priority reply dena hai",Work,hinglish,synthetic_demo
+"Database migration script dry run karke manager ko update do",Work,hinglish,synthetic_demo
+"टीम की दैनिक स्टैंडअप मीटिंग में कार्य प्रगति बतानी है",Work,hi,synthetic_demo
+"क्लाइंट को साप्ताहिक प्रोजेक्ट स्थिति रिपोर्ट ईमेल करनी है",Work,hi,synthetic_demo
+"सॉफ्टवेयर में आए लॉगिन बग को ठीक करके टेस्ट करना है",Work,hi,synthetic_demo
+"सहकर्मी के पुल रिक्वेस्ट की समीक्षा करके टिप्पणी देनी है",Work,hi,synthetic_demo
+"स्टेजिंग सर्वर पर नया अपडेट डिप्लॉय करके जांचना है",Work,hi,synthetic_demo
+"प्रबंधक के साथ तिमाही लक्ष्य समीक्षा बैठक में शामिल होना",Work,hi,synthetic_demo
+"ग्राहक के फीडबैक ईमेल का समय पर उत्तर देना है",Work,hi,synthetic_demo
+"स्प्रिंट योजना बैठक का एजेंडा और कार्य सूची बनानी है",Work,hi,synthetic_demo
+"कार्यालय पोर्टल पर साप्ताहिक टाइमशीट जमा करनी है",Work,hi,synthetic_demo
+"नए कर्मचारी को प्रोजेक्ट संरचना और टूल्स समझाना",Work,hi,synthetic_demo
+"सर्वर पर बढ़ी हुई लोड समस्या की जांच करनी है",Work,hi,synthetic_demo
+"उत्पाद डेमो के लिए अंतिम प्रस्तुति तैयार करनी है",Work,hi,synthetic_demo
+"क्यूए टीम द्वारा बताए गए टिकटों को प्राथमिकता देना",Work,hi,synthetic_demo
+"मीटिंग के मुख्य निर्णय लिखकर पूरी टीम को भेजना",Work,hi,synthetic_demo
+"डेटाबेस बैकअप प्रक्रिया की समीक्षा और दस्तावेजीकरण करना",Work,hi,synthetic_demo
+"फ्रंटएंड और डिजाइन टीम के साथ समन्वय बैठक तय करनी है",Work,hi,synthetic_demo
+"Buy groceries vegetables milk and cooking oil from supermarket",Personal,en,synthetic_demo
+"Call mom and dad this Sunday evening to catch up",Personal,en,synthetic_demo
+"Clean bedroom desk laundry and organize wardrobe shelves",Personal,en,synthetic_demo
+"Pick up dry cleaned clothes from neighborhood tailor shop",Personal,en,synthetic_demo
+"Plan weekend road trip itinerary and book homestay room",Personal,en,synthetic_demo
+"Buy birthday gift card and cake for younger sister",Personal,en,synthetic_demo
+"Schedule plumber visit to fix leaking kitchen sink tap",Personal,en,synthetic_demo
+"Renew driving license address change at local RTO office",Personal,en,synthetic_demo
+"Back up family vacation photos to external hard drive",Personal,en,synthetic_demo
+"Attend cousin wedding reception ceremony this Saturday night",Personal,en,synthetic_demo
+"Pack suitcase clothes and charger before train journey",Personal,en,synthetic_demo
+"Drop parcel return package at courier pickup point",Personal,en,synthetic_demo
+"Water balcony plants and trim dried leaves",Personal,en,synthetic_demo
+"Book movie tickets for friends reunion Friday evening",Personal,en,synthetic_demo
+"Get bike tire puncture repaired and check engine oil",Personal,en,synthetic_demo
+"Organize passport aadhar and pan card files in home folder",Personal,en,synthetic_demo
+"Return borrowed novel to neighbor downstairs",Personal,en,synthetic_demo
+"Cook homemade dinner pasta and garlic bread tonight",Personal,en,synthetic_demo
+"Update emergency contact details on phone and hostel form",Personal,en,synthetic_demo
+"Replace dead batteries in wall clock and TV remote",Personal,en,synthetic_demo
+"Book AC servicing before summer arrives next month",Personal,en,synthetic_demo
+"Declutter old magazines and donate unused winter jackets",Personal,en,synthetic_demo
+"Confirm train PNR status and download boarding ticket",Personal,en,synthetic_demo
+"Surprise anniversary dinner reservation at rooftop cafe",Personal,en,synthetic_demo
+"Ghar ke liye doodh sabzi aur rashan market se lana hai",Personal,hinglish,synthetic_demo
+"Sunday shaam ko mummy papa se video call par baat karni hai",Personal,hinglish,synthetic_demo
+"Room saaf karke kapde almari mein properly set karne hain",Personal,hinglish,synthetic_demo
+"Dost ke birthday ke liye gift aur cake order karna hai",Personal,hinglish,synthetic_demo
+"Weekend trip ke liye train ticket aur hotel booking karni hai",Personal,hinglish,synthetic_demo
+"Bike ki servicing aur puncture repair mechanic se karwana hai",Personal,hinglish,synthetic_demo
+"Laundry se dhule hue kapde wapas leke aane hain",Personal,hinglish,synthetic_demo
+"Plumber ko bulakar bathroom ka leaking nal thik karwana hai",Personal,hinglish,synthetic_demo
+"Passport aur aadhar card ke documents folder mein sambhal ke rakho",Personal,hinglish,synthetic_demo
+"Behen ki shaadi ke liye shopping aur kurta tailor ko dena hai",Personal,hinglish,synthetic_demo
+"Courier parcel pickup ke liye gate par delivery boy ko dena hai",Personal,hinglish,synthetic_demo
+"Balcony ke paudhon mein paani dena hai subah uthkar",Personal,hinglish,synthetic_demo
+"Laptop charger aur suitcase pack karo ghar jaane ke liye",Personal,hinglish,synthetic_demo
+"Doston ke saath Friday movie plan aur dinner decide karna hai",Personal,hinglish,synthetic_demo
+"Mobile phone ki gallery backup external drive mein save karo",Personal,hinglish,synthetic_demo
+"Purane kapde aur books charity box mein donate karne hain",Personal,hinglish,synthetic_demo
+"AC servicing wale bhaiya ko call karke slot book karo",Personal,hinglish,synthetic_demo
+"Kitchen ka gas cylinder khatam ho raha hai refill book karo",Personal,hinglish,synthetic_demo
+"Hostel room ke liye bedsheet aur pillow cover kharidna hai",Personal,hinglish,synthetic_demo
+"Train ka PNR status check karke station time par niklo",Personal,hinglish,synthetic_demo
+"बाजार से ताजी सब्जियां दूध और घर का राशन लाना है",Personal,hi,synthetic_demo
+"रविवार शाम को माता पिता को फोन करके हालचाल पूछना है",Personal,hi,synthetic_demo
+"कमरे की सफाई करके कपड़े अलमारी में सही से रखने हैं",Personal,hi,synthetic_demo
+"बहन के जन्मदिन के लिए उपहार और केक ऑर्डर करना है",Personal,hi,synthetic_demo
+"सप्ताहांत की यात्रा के लिए ट्रेन टिकट और होटल बुक करना",Personal,hi,synthetic_demo
+"मोटरसाइकिल की सर्विसिंग और मरम्मत करवानी है",Personal,hi,synthetic_demo
+"नल से पानी टपक रहा है प्लंबर को बुलाना है",Personal,hi,synthetic_demo
+"जरूरी कागजात पासपोर्ट और पहचान पत्र फाइल में रखना",Personal,hi,synthetic_demo
+"बालकनी के पौधों को सुबह पानी देना है",Personal,hi,synthetic_demo
+"धोबी से धुले और इस्त्री किए कपड़े वापस लाने हैं",Personal,hi,synthetic_demo
+"दोस्तों के साथ फिल्म देखने की योजना और टिकट बुक करना",Personal,hi,synthetic_demo
+"यात्रा के लिए बैग और जरूरी सामान पैक करना है",Personal,hi,synthetic_demo
+"गैस सिलेंडर खत्म होने वाला है रीफिल बुक करना है",Personal,hi,synthetic_demo
+"पुराने कपड़े जरूरतमंद लोगों को दान करने के लिए अलग रखना",Personal,hi,synthetic_demo
+"फोन के फोटो और वीडियो हार्ड ड्राइव में सुरक्षित बैकअप करना",Personal,hi,synthetic_demo
+"रसोई के लिए रात का भोजन और नाश्ता तैयार करना",Personal,hi,synthetic_demo
+"Complete 45-minute morning jog and stretching routine",Health,en,synthetic_demo
+"Book annual dental cleaning and checkup appointment",Health,en,synthetic_demo
+"Drink three liters of water and track daily hydration",Health,en,synthetic_demo
+"Visit dermatologist regarding recurring skin allergy",Health,en,synthetic_demo
+"Buy prescribed vitamin D3 supplements from pharmacy",Health,en,synthetic_demo
+"Attend evening yoga class focused on back pain relief",Health,en,synthetic_demo
+"Schedule full body blood test and lipid profile lab visit",Health,en,synthetic_demo
+"Prepare high-protein meal prep bowls for the week",Health,en,synthetic_demo
+"Sleep before 11 PM for seven consecutive hours tonight",Health,en,synthetic_demo
+"Do chest and triceps strength training session at gym",Health,en,synthetic_demo
+"Pick up eyeglass prescription update from optometrist",Health,en,synthetic_demo
+"Take blood pressure reading and log values in health notebook",Health,en,synthetic_demo
+"Practice twenty minutes of guided meditation before bedtime",Health,en,synthetic_demo
+"Consult physiotherapist for lingering knee running soreness",Health,en,synthetic_demo
+"Track daily calorie intake and avoid sugary soda drinks",Health,en,synthetic_demo
+"Take afternoon antibiotics dose immediately after lunch",Health,en,synthetic_demo
+"Book flu vaccination slot at nearby clinic",Health,en,synthetic_demo
+"Go for brisk 8000-step walk in neighborhood park",Health,en,synthetic_demo
+"Clean and refill weekly pill organizer box",Health,en,synthetic_demo
+"Reduce screen time one hour before going to sleep",Health,en,synthetic_demo
+"Stretch neck and shoulders every two hours while studying",Health,en,synthetic_demo
+"Schedule ECG follow-up checkup for father with cardiologist",Health,en,synthetic_demo
+"Switch evening snack to soaked almonds fruit and green tea",Health,en,synthetic_demo
+"Track migraine triggers and sleep quality in symptom log",Health,en,synthetic_demo
+"Subah 6 baje uthkar jogging aur stretching exercise karni hai",Health,hinglish,synthetic_demo
+"Doctor ke paas dental checkup appointment book karna hai",Health,hinglish,synthetic_demo
+"Pharmacy se prescribed dawai aur vitamin D tablets leni hain",Health,hinglish,synthetic_demo
+"Gym mein leg day workout aur 15 minute cardio complete karo",Health,hinglish,synthetic_demo
+"Din bhar kam se kam 3 litre paani peene ka target poora karo",Health,hinglish,synthetic_demo
+"Shaam ko 40 minute park mein brisk walk karke steps poore karo",Health,hinglish,synthetic_demo
+"Full body blood test aur thyroid checkup lab se karwana hai",Health,hinglish,synthetic_demo
+"Raat ko 11 baje se pehle sona hai taaki 8 ghante neend mile",Health,hinglish,synthetic_demo
+"Morning yoga aur pranayam back pain ke liye practice karo",Health,hinglish,synthetic_demo
+"Khane mein protein badhao aur junk food avoid karna hai",Health,hinglish,synthetic_demo
+"Eye specialist ko dikhakar chashme ka number check karwana hai",Health,hinglish,synthetic_demo
+"Lunch ke baad antibiotic capsule lena mat bhoolna",Health,hinglish,synthetic_demo
+"Papa ka blood pressure check karke report note karni hai",Health,hinglish,synthetic_demo
+"Stress kam karne ke liye 15 minute meditation session karo",Health,hinglish,synthetic_demo
+"Knee pain ke liye physiotherapist se consultation lena hai",Health,hinglish,synthetic_demo
+"Hafte bhar ke healthy meals aur salad prep karna hai",Health,hinglish,synthetic_demo
+"Sone se ek ghanta pehle mobile screen band rakhni hai",Health,hinglish,synthetic_demo
+"Flu vaccine lagwane clinic ka slot confirm karna hai",Health,hinglish,synthetic_demo
+"Skin allergy ke liye dermatologist appointment lena hai",Health,hinglish,synthetic_demo
+"Neck aur shoulders ki stretching break mein zaroor karni hai",Health,hinglish,synthetic_demo
+"सुबह पार्क में दौड़ और व्यायाम करके दिन की शुरुआत करनी है",Health,hi,synthetic_demo
+"दंत चिकित्सक से वार्षिक जांच का समय तय करना है",Health,hi,synthetic_demo
+"मेडिकल स्टोर से डॉक्टर द्वारा लिखी दवाइयां खरीदनी हैं",Health,hi,synthetic_demo
+"जिम में कसरत और स्ट्रेचिंग सत्र पूरा करना है",Health,hi,synthetic_demo
+"दिन में कम से कम तीन लीटर पानी पीना सुनिश्चित करना",Health,hi,synthetic_demo
+"पूर्ण शरीर रक्त जांच और थायराइड परीक्षण करवाना है",Health,hi,synthetic_demo
+"शाम को योग और प्राणायाम का अभ्यास करना है",Health,hi,synthetic_demo
+"स्वस्थ और प्रोटीन युक्त भोजन पहले से तैयार करना है",Health,hi,synthetic_demo
+"रात को समय पर सोकर पर्याप्त नींद पूरी करनी है",Health,hi,synthetic_demo
+"आंखों की जांच करवाकर चश्मे का नया नंबर लेना है",Health,hi,synthetic_demo
+"दोपहर के भोजन के बाद दवा समय पर लेनी है",Health,hi,synthetic_demo
+"पिताजी का रक्तचाप नापकर डायरी में दर्ज करना है",Health,hi,synthetic_demo
+"मानसिक शांति के लिए बीस मिनट ध्यान लगाना है",Health,hi,synthetic_demo
+"घुटने के दर्द के लिए फिजियोथेरेपिस्ट से सलाह लेनी है",Health,hi,synthetic_demo
+"बाहर का तला हुआ भोजन बंद करके फल शामिल करना",Health,hi,synthetic_demo
+"शाम की सैर में आठ हजार कदम पूरे करने हैं",Health,hi,synthetic_demo
+"Pay monthly apartment rent to landlord before the fifth",Finance,en,synthetic_demo
+"File annual income tax return and verify Form 16 details",Finance,en,synthetic_demo
+"Review credit card statement for unauthorized subscriptions",Finance,en,synthetic_demo
+"Transfer savings portion into emergency fund bank account",Finance,en,synthetic_demo
+"Set up monthly SIP mutual fund investment auto-debit",Finance,en,synthetic_demo
+"Pay electricity broadband and mobile postpaid utility bills",Finance,en,synthetic_demo
+"Reconcile spreadsheet budget expenses for December month",Finance,en,synthetic_demo
+"Submit college tuition semester fee receipt on student portal",Finance,en,synthetic_demo
+"Claim medical reimbursement receipts from insurance provider",Finance,en,synthetic_demo
+"Check CIBIL credit score report and clear pending EMI",Finance,en,synthetic_demo
+"Update bank KYC documents and nominee details at branch",Finance,en,synthetic_demo
+"Cancel unused streaming subscription renewing next week",Finance,en,synthetic_demo
+"Split Goa trip expenses with friends and settle UPI dues",Finance,en,synthetic_demo
+"Compare fixed deposit interest rates across three banks",Finance,en,synthetic_demo
+"Track freelance project invoice payment status from client",Finance,en,synthetic_demo
+"Renew vehicle third-party insurance policy before expiry",Finance,en,synthetic_demo
+"Export quarterly bank passbook transactions into CSV",Finance,en,synthetic_demo
+"Invest PPF contribution before financial year deadline",Finance,en,synthetic_demo
+"Negotiate lower brokerage charges with stock broker support",Finance,en,synthetic_demo
+"Audit monthly food delivery spending and cap weekend budget",Finance,en,synthetic_demo
+"Download GST invoice PDFs for accountant tax filing",Finance,en,synthetic_demo
+"Set automatic UPI mandate limit for recurring wallet apps",Finance,en,synthetic_demo
+"Check dividend credit entry in demat account statement",Finance,en,synthetic_demo
+"Pay hostel mess dues online before late penalty applies",Finance,en,synthetic_demo
+"Har mahine ka room rent landlord ko UPI se transfer karna hai",Finance,hinglish,synthetic_demo
+"Bijli aur wifi internet bill last date se pehle pay karo",Finance,hinglish,synthetic_demo
+"Credit card ka bill aur hidden charges statement mein check karo",Finance,hinglish,synthetic_demo
+"Income tax return file karke Form 16 verify karna hai",Finance,hinglish,synthetic_demo
+"Salary aate hi emergency fund mein paise transfer karne hain",Finance,hinglish,synthetic_demo
+"Mutual fund SIP auto debit amount is mahine review karna hai",Finance,hinglish,synthetic_demo
+"December ke poore kharche aur savings Excel budget mein likho",Finance,hinglish,synthetic_demo
+"College semester fees online portal par submit karke receipt lo",Finance,hinglish,synthetic_demo
+"Doston ke saath dinner bill split karke UPI settle karna hai",Finance,hinglish,synthetic_demo
+"Bank branch jaakar KYC update aur passbook entry karwani hai",Finance,hinglish,synthetic_demo
+"Beima aur car insurance policy renewal payment complete karo",Finance,hinglish,synthetic_demo
+"Unwanted OTT subscription cancel karo paise katne se pehle",Finance,hinglish,synthetic_demo
+"Client se pending freelance payment invoice follow up karna hai",Finance,hinglish,synthetic_demo
+"EMI payment time par ho jaye isliye account balance check karo",Finance,hinglish,synthetic_demo
+"FD interest rates alag banks ke compare karne hain investment ke liye",Finance,hinglish,synthetic_demo
+"PPF account mein saalana deposit March se pehle dalna hai",Finance,hinglish,synthetic_demo
+"CIBIL credit score report check karni hai loan eligibility ke liye",Finance,hinglish,synthetic_demo
+"Hostel mess ki baki fees penalty lagne se pehle bhar do",Finance,hinglish,synthetic_demo
+"Insurance claim ke liye hospital bills accountant ko bhejo",Finance,hinglish,synthetic_demo
+"Monthly food order budget control mein rakhna hai kharche badh rahe hain",Finance,hinglish,synthetic_demo
+"मकान मालिक को महीने का किराया यूपीआई से भेजना है",Finance,hi,synthetic_demo
+"बिजली और इंटरनेट का बिल अंतिम तिथि से पहले भरना है",Finance,hi,synthetic_demo
+"क्रेडिट कार्ड स्टेटमेंट जांचकर पूरा बिल चुकाना है",Finance,hi,synthetic_demo
+"वार्षिक आयकर रिटर्न फाइल करके रसीद सुरक्षित रखनी है",Finance,hi,synthetic_demo
+"वेतन से बचत राशि आपातकालीन निधि खाते में ट्रांसफर करना",Finance,hi,synthetic_demo
+"म्यूचुअल फंड एसआईपी निवेश की मासिक किस्त की समीक्षा करना",Finance,hi,synthetic_demo
+"महीने के सभी खर्च और बचत का बजट तैयार करना है",Finance,hi,synthetic_demo
+"कॉलेज की सेमेस्टर फीस जमा करके रसीद डाउनलोड करनी है",Finance,hi,synthetic_demo
+"बैंक शाखा जाकर केवाईसी दस्तावेज और पासबुक अपडेट कराना",Finance,hi,synthetic_demo
+"वाहन बीमा पॉलिसी समाप्त होने से पहले नवीनीकरण करना",Finance,hi,synthetic_demo
+"अनावश्यक सब्सक्रिप्शन बंद करके मासिक खर्च बचाना",Finance,hi,synthetic_demo
+"दोस्तों के साथ साझा यात्रा खर्च का हिसाब बराबर करना",Finance,hi,synthetic_demo
+"ब्याज दरों की तुलना करके फिक्स्ड डिपॉजिट में निवेश करना",Finance,hi,synthetic_demo
+"ऋण की मासिक किस्त के लिए खाते में पर्याप्त राशि रखना",Finance,hi,synthetic_demo
+"ग्राहक से बकाया फ्रीलांस भुगतान का बिल भेजकर मांगना",Finance,hi,synthetic_demo
+"बीमा कंपनी से चिकित्सा खर्च की प्रतिपूर्ति का दावा करना",Finance,hi,synthetic_demo
+"Dsa quiz ke liye binary search aur recursion practice karni hai",Education,hinglish,synthetic_demo
+"College professor se assignment deadline extension poochhna hai",Education,hinglish,synthetic_demo
+"Exam form online university website par bharna hai",Education,hinglish,synthetic_demo
+"Python data science class ke lab exercises complete karne hain",Education,hinglish,synthetic_demo
+"सेमेस्टर परीक्षा के लिए कंप्यूटर आर्किटेक्चर के नोट्स दोहराने हैं",Education,hi,synthetic_demo
+"प्रयोगशाला परीक्षा के लिए जावा प्रोग्रामिंग कोड लिखना और चलाना है",Education,hi,synthetic_demo
+"छात्रवृत्ति आवेदन के लिए कॉलेज से अंकतालिका प्रमाणित करवानी है",Education,hi,synthetic_demo
+"ऑनलाइन पाठ्यक्रम का साप्ताहिक क्विज और अभ्यास कार्य पूरा करना है",Education,hi,synthetic_demo
+"गणित शिक्षक से अवकलन समीकरण के कठिन सवाल समझना है",Education,hi,synthetic_demo
+"विश्वविद्यालय पुस्तकालय में डेटाबेस किताब जमा करके नई किताब लेना",Education,hi,synthetic_demo
+"इंजीनियरिंग ड्राइंग शीट बनाकर कक्षा में समय पर जमा करनी है",Education,hi,synthetic_demo
+"सेमिनार के लिए शोध पत्र पढ़कर मुख्य सारांश स्लाइड्स बनानी हैं",Education,hi,synthetic_demo
+"Resume ka PDF format ATS checker se verify karke save karo",Career,hinglish,synthetic_demo
+"DSA interview preparation roadmap 30 days ka banana hai",Career,hinglish,synthetic_demo
+"Startup founder ko cold email bhejna hai internship opportunity ke liye",Career,hinglish,synthetic_demo
+"Mock HR interview answers mirror ke saamne bolkar practice karo",Career,hinglish,synthetic_demo
+"इंटर्नशिप आवेदन के लिए कवर लेटर और पोर्टफोलियो लिंक भेजना है",Career,hi,synthetic_demo
+"प्लेसमेंट साक्षात्कार से पहले तकनीकी प्रश्नों का मॉक अभ्यास करना है",Career,hi,synthetic_demo
+"लिंक्डइन पर नए प्रोजेक्ट की उपलब्धियां और प्रमाणपत्र जोड़ने हैं",Career,hi,synthetic_demo
+"रिक्रूटर के कॉल के बाद कंपनी को अपडेटेड रिज्यूमे ईमेल करना है",Career,hi,synthetic_demo
+"हैकाथॉन अनुभव को अपने गिटहब प्रोफाइल और बायोडाटा में लिखना है",Career,hi,synthetic_demo
+"सॉफ्टवेयर डेवलपर पद के लिए कोडिंग राउंड का समय पर टेस्ट देना है",Career,hi,synthetic_demo
+"पूर्व छात्र से नौकरी रेफरल के लिए विनम्र संदेश भेजना है",Career,hi,synthetic_demo
+"कंपनी जॉब ऑफर के नियम और कार्य स्थान की शर्तें जांचनी हैं",Career,hi,synthetic_demo
+"Production server logs check karke API timeout error debug karo",Work,hinglish,synthetic_demo
+"Manager ko sprint velocity chart Slack par share karna hai",Work,hinglish,synthetic_demo
+"Backend microservice ka unit test coverage badhana hai",Work,hinglish,synthetic_demo
+"Client call ke action items Jira tickets mein convert karo",Work,hinglish,synthetic_demo
+"टीम मीटिंग के बाद क्लाइंट के नए बदलाव टिकट में दर्ज करने हैं",Work,hi,synthetic_demo
+"प्रोजेक्ट के प्रोडक्शन सर्वर का एरर लॉग जांचकर बग सुधारना है",Work,hi,synthetic_demo
+"साप्ताहिक स्प्रिंट समीक्षा बैठक के लिए प्रदर्शन रिपोर्ट बनानी है",Work,hi,synthetic_demo
+"नए फीचर का एपीआई दस्तावेज तैयार करके टीम को साझा करना है",Work,hi,synthetic_demo
+"कोड रिव्यू में मिली टिप्पणियों के अनुसार पुल रिक्वेस्ट अपडेट करना",Work,hi,synthetic_demo
+"ग्राहक सहायता टीम को तकनीकी समस्या का स्थायी समाधान बताना है",Work,hi,synthetic_demo
+"ऑफिस के आंतरिक पोर्टल पर मासिक परियोजना प्रगति दर्ज करनी है",Work,hi,synthetic_demo
+"रिलीज से पहले डेटाबेस माइग्रेशन स्क्रिप्ट का परीक्षण पूरा करना है",Work,hi,synthetic_demo
+"Society maintenance wala electrician bulakar fan regulator thik karwana",Personal,hinglish,synthetic_demo
+"Apna study table organize karke purane papers recycle karo",Personal,hinglish,synthetic_demo
+"Grandparents se video call karke unka haalchaal poochhna hai",Personal,hinglish,synthetic_demo
+"Wedding invitation card relatives ko WhatsApp par bhejna hai",Personal,hinglish,synthetic_demo
+"घर के रसोईघर का सामान और मसाले किराना दुकान से खरीदना है",Personal,hi,synthetic_demo
+"बिजली मिस्त्री को बुलाकर पंखे और स्विच बोर्ड की मरम्मत करवानी है",Personal,hi,synthetic_demo
+"सप्ताह के अंत में माता पिता और परिवार के साथ समय बिताना है",Personal,hi,synthetic_demo
+"कमरे की अलमारी साफ करके पुराने दस्तावेज सुरक्षित फोल्डर में रखना",Personal,hi,synthetic_demo
+"मित्र की शादी के लिए कपड़े दर्जी से सिलवाकर घर लाने हैं",Personal,hi,synthetic_demo
+"छुट्टी की यात्रा के लिए होटल बुकिंग और बस टिकट कन्फर्म करना",Personal,hi,synthetic_demo
+"घर के दरवाजे की चाबी बनवाकर पड़ोसी को अतिरिक्त चाबी देना",Personal,hi,synthetic_demo
+"मोबाइल से अनावश्यक फाइलें हटाकर फोटो क्लाउड पर बैकअप करना",Personal,hi,synthetic_demo
+"Cold aur cough ke liye doctor se checkup karwake syrup lena hai",Health,hinglish,synthetic_demo
+"Morning run ke baad warm water aur stretching zaroor karni hai",Health,hinglish,synthetic_demo
+"Dentist follow up visit cancel ya reschedule karni hai kal",Health,hinglish,synthetic_demo
+"Body weight aur BMI weekly fitness notebook mein record karo",Health,hinglish,synthetic_demo
+"सर्दी जुकाम के लिए चिकित्सक से सलाह लेकर उचित दवा खरीदनी है",Health,hi,synthetic_demo
+"सुबह खाली पेट गुनगुना पानी पीकर आधे घंटे योग करना है",Health,hi,synthetic_demo
+"जिम प्रशिक्षक के साथ नए व्यायाम और आहार योजना पर बात करनी है",Health,hi,synthetic_demo
+"रक्त परीक्षण और स्वास्थ्य जांच की रिपोर्ट डॉक्टर को दिखानी है",Health,hi,synthetic_demo
+"मानसिक तनाव घटाने के लिए रोज रात को ध्यान और श्वास अभ्यास करना",Health,hi,synthetic_demo
+"हड्डी रोग विशेषज्ञ से कंधे के दर्द की जांच का समय लेना है",Health,hi,synthetic_demo
+"भोजन में हरी सब्जियां फल और प्रोटीन की मात्रा बढ़ानी है",Health,hi,synthetic_demo
+"रोजाना पर्याप्त नींद लेने के लिए सोने का नियमित समय तय करना है",Health,hi,synthetic_demo
+"Mobile recharge aur DTH subscription due date se pehle pay karo",Finance,hinglish,synthetic_demo
+"Savings account ka monthly bank statement PDF download karke dekho",Finance,hinglish,synthetic_demo
+"GST return filing ke liye CA ko saare receipts email karne hain",Finance,hinglish,synthetic_demo
+"Travel expenses aur cab bills splitwise app par settle karo",Finance,hinglish,synthetic_demo
+"मोबाइल और वाईफाई बिल का ऑनलाइन भुगतान समय पर करना है",Finance,hi,synthetic_demo
+"बचत खाते का मासिक स्टेटमेंट डाउनलोड करके लेनदेन जांचना है",Finance,hi,synthetic_demo
+"टैक्स सलाहकार को आयकर रिटर्न के सभी बिल और रसीदें भेजनी हैं",Finance,hi,synthetic_demo
+"होम लोन की मासिक ईएमआई कटने से पहले बैंक बैलेंस जांचना है",Finance,hi,synthetic_demo
+"स्वास्थ्य बीमा पॉलिसी के प्रीमियम की अंतिम तिथि याद रखनी है",Finance,hi,synthetic_demo
+"म्युचुअल फंड और पीपीएफ खाते में अतिरिक्त बचत राशि जमा करनी है",Finance,hi,synthetic_demo
+"क्रेडिट कार्ड के खर्च की समीक्षा करके फिजूलखर्ची रोकनी है",Finance,hi,synthetic_demo
+"विदेश यात्रा के खर्च के लिए बजट बनाकर मुद्रा विनिमय जांचना है",Finance,hi,synthetic_demo
