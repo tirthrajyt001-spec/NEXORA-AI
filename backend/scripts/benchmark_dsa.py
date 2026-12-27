@@ -184,21 +184,38 @@ def benchmark_heap_and_hashmap(sizes: list[int]) -> list[dict]:
             heap.update(HeapEntry(task_id=tid, priority_score=round(rng.uniform(1.0, 10.0), 2), deadline_ts=2000.0))
         update_200_ms = (time.perf_counter() - t2) * 1000.0
 
-        # HashMap lookups vs linear scan
-        hm: HashMap[int, HeapEntry] = HashMap(initial_capacity=max(16, n * 2))
-        for e in entries:
-            hm.put(e.task_id, e)
-        lookup_ids = [rng.randrange(n) for _ in range(1000)]
+        # HashMap insertion (starting at default capacity=16 so resizing happens)
+        # with realistic string keys, compared against Python dict and linear scan.
+        string_keys = [f"task:u{i % 7}:{rng.choice(WORDS)}:{i}" for i in range(n)]
+        hm: HashMap[str, HeapEntry] = HashMap()  # default capacity=16, load_factor_threshold=0.75
+        t_hm_ins = time.perf_counter()
+        for key, entry in zip(string_keys, entries):
+            hm.put(key, entry)
+        hm_insert_ms = (time.perf_counter() - t_hm_ins) * 1000.0
+
+        py_dict: dict[str, HeapEntry] = {}
+        t_dict_ins = time.perf_counter()
+        for key, entry in zip(string_keys, entries):
+            py_dict[key] = entry
+        dict_insert_ms = (time.perf_counter() - t_dict_ins) * 1000.0
+
+        lookup_keys = [rng.choice(string_keys) for _ in range(1000)]
 
         t3 = time.perf_counter()
-        for tid in lookup_ids:
-            assert hm.get(tid) is not None
+        for key in lookup_keys:
+            assert hm.get(key) is not None
         hm_lookup_ms = (time.perf_counter() - t3) * 1000.0
 
+        t_dict_get = time.perf_counter()
+        for key in lookup_keys:
+            assert py_dict.get(key) is not None
+        dict_lookup_ms = (time.perf_counter() - t_dict_get) * 1000.0
+
+        pairs = list(zip(string_keys, entries))
         t4 = time.perf_counter()
-        for tid in lookup_ids:
-            for e in entries:
-                if e.task_id == tid:
+        for key in lookup_keys:
+            for k_row, _ in pairs:
+                if k_row == key:
                     break
         linear_lookup_ms = (time.perf_counter() - t4) * 1000.0
 
@@ -214,7 +231,10 @@ def benchmark_heap_and_hashmap(sizes: list[int]) -> list[dict]:
                 "heap_build_ms": round(build_ms, 3),
                 "heap_1000_peeks_ms": round(peek_1000_ms, 3),
                 "heap_200_updates_ms": round(update_200_ms, 3),
+                "hashmap_insert_ms": round(hm_insert_ms, 3),
+                "dict_insert_ms": round(dict_insert_ms, 3),
                 "hashmap_1000_lookups_ms": round(hm_lookup_ms, 3),
+                "dict_1000_lookups_ms": round(dict_lookup_ms, 3),
                 "linear_1000_lookups_ms": round(linear_lookup_ms, 3),
                 "hashmap_stats": hm.stats(),
             }
