@@ -11,7 +11,7 @@ from app.core.security import (
 )
 from app.db.base import utc_now
 from app.db.models.task import TaskPriority, TaskStatus
-from app.services.task_service import compute_priority_score
+from app.services.scoring import compute_priority_score
 
 
 def test_password_hash_is_salted_and_verifies() -> None:

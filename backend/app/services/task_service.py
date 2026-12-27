@@ -1,13 +1,16 @@
 import json
-from datetime import datetime, timezone
+from collections.abc import Callable
+from datetime import datetime
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import ConflictError, NotFoundError
 from app.db.base import utc_now
-from app.db.models.task import PRIORITY_BASE_SCORE, Task, TaskPriority, TaskStatus
-from app.db.models.task_event import TaskEventType
+from app.db.models.category_feedback import CategoryFeedback
+from app.db.models.task import Task, TaskPriority, TaskStatus
+from app.db.models.task_event import TaskEvent, TaskEventType
 from app.dsa import UndoEntry
 from app.ml.classifier import ModelUnavailableError, task_classifier
 from app.ml.recommender import find_similar_tasks, recommend_personalized_tasks
@@ -29,47 +32,26 @@ from app.schemas.ml import (
 )
 from app.schemas.task import TaskCreate, TaskListResponse, TaskResponse, TaskUpdate
 from app.services.dsa_service import dsa_registry
+from app.services.scoring import as_utc, compute_priority_score
+
+_COMPARABLE_FIELDS = (
+    "title",
+    "description",
+    "category",
+    "priority",
+    "status",
+    "estimated_minutes",
+    "deadline",
+    "tags_json",
+)
 
 
-def _as_utc(value: datetime | None) -> datetime | None:
-    """SQLite may return naive datetimes; normalize them back to UTC."""
-    if value is None:
-        return None
-    if value.tzinfo is None:
-        return value.replace(tzinfo=timezone.utc)
-    return value.astimezone(timezone.utc)
-
-
-def compute_priority_score(
-    priority: TaskPriority,
-    deadline: datetime | None,
-    status: TaskStatus,
-) -> float:
-    """Compute a deterministic urgency score used by BinaryMaxHeap and TopKMinHeap."""
-    if status in (TaskStatus.COMPLETED, TaskStatus.ARCHIVED):
-        return 0.0
-
-    score = PRIORITY_BASE_SCORE.get(priority, 2.0)
-
-    if deadline is not None:
-        now = utc_now()
-        hours_remaining = (_as_utc(deadline) - now).total_seconds() / 3600.0
-        if hours_remaining < 0:
-            score += 3.0  # Overdue boost
-        elif hours_remaining <= 24:
-            score += 2.0
-        elif hours_remaining <= 72:
-            score += 1.25
-        elif hours_remaining <= 168:
-            score += 0.5
-
-    if status == TaskStatus.IN_PROGRESS:
-        score += 0.5
-
-    return round(score, 2)
-
-
-def _snapshot_task(task: Task) -> dict[str, Any]:
+def _snapshot_task(
+    task: Task,
+    *,
+    linked_event_ids: list[int] | None = None,
+    linked_feedback_ids: list[int] | None = None,
+) -> dict[str, Any]:
     """Capture complete DB column snapshot for safe Stack-based undo restoration."""
     return {
         "id": task.id,
@@ -83,11 +65,13 @@ def _snapshot_task(task: Task) -> dict[str, Any]:
         "priority_score": task.priority_score,
         "status": task.status,
         "estimated_minutes": task.estimated_minutes,
-        "deadline": _as_utc(task.deadline),
+        "deadline": as_utc(task.deadline),
         "tags_json": task.tags_json,
-        "completed_at": _as_utc(task.completed_at),
-        "created_at": _as_utc(task.created_at),
-        "updated_at": _as_utc(task.updated_at),
+        "completed_at": as_utc(task.completed_at),
+        "created_at": as_utc(task.created_at),
+        "updated_at": as_utc(task.updated_at),
+        "linked_event_ids": linked_event_ids or [],
+        "linked_feedback_ids": linked_feedback_ids or [],
     }
 
 
@@ -106,21 +90,65 @@ def _apply_snapshot(task: Task, snapshot: dict[str, Any]) -> None:
     task.completed_at = snapshot["completed_at"]
 
 
+def _matches_snapshot_state(task: Task, expected: dict[str, Any]) -> bool:
+    """Detect whether a task was mutated outside the undo stack after snapshot."""
+    for field in _COMPARABLE_FIELDS:
+        actual_val = getattr(task, field)
+        expected_val = expected.get(field)
+        if field == "deadline":
+            if as_utc(actual_val) != as_utc(expected_val):
+                return False
+        elif actual_val != expected_val:
+            return False
+    return True
+
+
+def _parse_tags_json(tags_json: str | None) -> list[str]:
+    try:
+        tags = json.loads(tags_json) if tags_json else []
+        return tags if isinstance(tags, list) else []
+    except json.JSONDecodeError:
+        return []
+
+
+def _task_to_recommender_dict(task: Task, now: datetime) -> dict[str, Any]:
+    """Single shared converter feeding TF-IDF similarity and Top-K recommendation."""
+    deadline_utc = as_utc(task.deadline)
+    return {
+        "id": task.id,
+        "title": task.title,
+        "description": task.description,
+        "tags": _parse_tags_json(task.tags_json),
+        "priority_score": compute_priority_score(
+            priority=task.priority,
+            deadline=deadline_utc,
+            status=task.status,
+            now=now,
+        ),
+        "deadline": deadline_utc,
+    }
+
+
 class TaskService:
     """Business logic for strictly user-isolated task CRUD, DSA sync, and undo."""
 
-    def __init__(self, db: Session) -> None:
+    def __init__(self, db: Session, clock: Callable[[], datetime] = utc_now) -> None:
         self.db = db
+        self.clock = clock
         self.task_repo = TaskRepository(db)
         self.event_repo = EventRepository(db)
 
+    def _now(self) -> datetime:
+        return as_utc(self.clock()) or utc_now()
+
     def create_task(self, *, user_id: int, payload: TaskCreate) -> TaskResponse:
-        now = utc_now()
+        now = self._now()
         completed_at = now if payload.status == TaskStatus.COMPLETED else None
         priority_score = compute_priority_score(
             priority=payload.priority,
             deadline=payload.deadline,
             status=payload.status,
+            now=now,
         )
 
         category = payload.category
@@ -137,7 +165,6 @@ class TaskService:
                 if not prediction.low_confidence:
                     category = prediction.category
             except (ModelUnavailableError, ValueError):
-                # Graceful fallback: preserve user-supplied category if ML artifact is absent.
                 category = payload.category
                 ml_confidence = None
 
@@ -167,11 +194,11 @@ class TaskService:
         self.db.commit()
         self.db.refresh(task)
 
-        # Sync per-user DSA structures only after SQLite commit succeeds.
-        dsa_registry.sync_upsert(user_id=user_id, task=task, db=self.db)
-        dsa_registry.push_undo(
+        # Atomic DSA update + undo snapshot under one registry lock after SQLite commit.
+        dsa_registry.sync_upsert_and_push_undo(
             user_id=user_id,
-            entry=UndoEntry(
+            task=task,
+            undo_entry=UndoEntry(
                 action="create",
                 task_id=task.id,
                 description=f"Created task '{task.title}'",
@@ -179,8 +206,9 @@ class TaskService:
                 after_state=_snapshot_task(task),
             ),
             db=self.db,
+            now=now,
         )
-        return self._to_response(task)
+        return self._to_response(task, now=now)
 
     def list_tasks(
         self,
@@ -195,6 +223,7 @@ class TaskService:
         limit: int = 50,
         offset: int = 0,
     ) -> TaskListResponse:
+        now = self._now()
         tasks, total = self.task_repo.list_for_user(
             user_id=user_id,
             status=status,
@@ -207,7 +236,7 @@ class TaskService:
             offset=offset,
         )
         return TaskListResponse(
-            items=[self._to_response(task) for task in tasks],
+            items=[self._to_response(task, now=now) for task in tasks],
             total=total,
             limit=limit,
             offset=offset,
@@ -215,7 +244,7 @@ class TaskService:
 
     def get_task(self, *, user_id: int, task_id: int) -> TaskResponse:
         task = self._get_owned_task(user_id=user_id, task_id=task_id)
-        return self._to_response(task)
+        return self._to_response(task, now=self._now())
 
     def update_task(
         self,
@@ -225,6 +254,7 @@ class TaskService:
         payload: TaskUpdate,
         undo_action: str = "update",
     ) -> TaskResponse:
+        now = self._now()
         task = self._get_owned_task(user_id=user_id, task_id=task_id)
         before_snapshot = _snapshot_task(task)
         fields = payload.model_fields_set
@@ -251,7 +281,7 @@ class TaskService:
             new_status = payload.status
             task.status = new_status.value
             if new_status == TaskStatus.COMPLETED and previous_status != TaskStatus.COMPLETED:
-                task.completed_at = utc_now()
+                task.completed_at = now
                 event_type = TaskEventType.COMPLETED
             elif new_status != TaskStatus.COMPLETED and previous_status == TaskStatus.COMPLETED:
                 task.completed_at = None
@@ -263,6 +293,7 @@ class TaskService:
             priority=TaskPriority(task.priority),
             deadline=task.deadline,
             status=TaskStatus(task.status),
+            now=now,
         )
 
         self.task_repo.save(task)
@@ -275,11 +306,11 @@ class TaskService:
         self.db.commit()
         self.db.refresh(task)
 
-        dsa_registry.sync_upsert(user_id=user_id, task=task, db=self.db)
         label = "Completed" if undo_action == "complete" else "Updated"
-        dsa_registry.push_undo(
+        dsa_registry.sync_upsert_and_push_undo(
             user_id=user_id,
-            entry=UndoEntry(
+            task=task,
+            undo_entry=UndoEntry(
                 action=undo_action,
                 task_id=task.id,
                 description=f"{label} task '{before_snapshot['title']}'",
@@ -287,8 +318,9 @@ class TaskService:
                 after_state=_snapshot_task(task),
             ),
             db=self.db,
+            now=now,
         )
-        return self._to_response(task)
+        return self._to_response(task, now=now)
 
     def complete_task(self, *, user_id: int, task_id: int) -> TaskResponse:
         return self.update_task(
@@ -300,10 +332,35 @@ class TaskService:
 
     def delete_task(self, *, user_id: int, task_id: int) -> None:
         task = self._get_owned_task(user_id=user_id, task_id=task_id)
-        before_snapshot = _snapshot_task(task)
+
+        # Capture linked event & feedback IDs so delete-undo can re-link them cleanly.
+        linked_event_ids = list(
+            self.db.execute(
+                select(TaskEvent.id).where(
+                    TaskEvent.user_id == user_id,
+                    TaskEvent.task_id == task_id,
+                )
+            )
+            .scalars()
+            .all()
+        )
+        linked_feedback_ids = list(
+            self.db.execute(
+                select(CategoryFeedback.id).where(
+                    CategoryFeedback.user_id == user_id,
+                    CategoryFeedback.task_id == task_id,
+                )
+            )
+            .scalars()
+            .all()
+        )
+        before_snapshot = _snapshot_task(
+            task,
+            linked_event_ids=linked_event_ids,
+            linked_feedback_ids=linked_feedback_ids,
+        )
         category_snapshot = task.category
 
-        # Log before deleting so event history stays intact even after task removal.
         self.event_repo.log_event(
             user_id=user_id,
             task_id=None,
@@ -313,10 +370,10 @@ class TaskService:
         self.task_repo.delete(task)
         self.db.commit()
 
-        dsa_registry.sync_delete(user_id=user_id, task_id=task_id, db=self.db)
-        dsa_registry.push_undo(
+        dsa_registry.sync_delete_and_push_undo(
             user_id=user_id,
-            entry=UndoEntry(
+            task_id=task_id,
+            undo_entry=UndoEntry(
                 action="delete",
                 task_id=task_id,
                 description=f"Deleted task '{before_snapshot['title']}'",
@@ -327,17 +384,23 @@ class TaskService:
         )
 
     # ------------------------------------------------------------------
-    # DSA-powered endpoints (Heap, Top-K Heap, Stack Undo)
+    # DSA-powered endpoints (live-rescored Heap, Top-K Heap, Stack Undo)
     # ------------------------------------------------------------------
 
     def get_prioritized_tasks(self, *, user_id: int, limit: int = 20) -> PrioritizedTasksResponse:
+        now = self._now()
         total_pending, ordered_ids = dsa_registry.prioritized_ids(
             user_id=user_id,
             limit=limit,
             db=self.db,
+            now=now,
         )
         tasks_by_id = self.task_repo.get_many_by_ids_for_user(task_ids=ordered_ids, user_id=user_id)
-        items = [self._to_response(tasks_by_id[tid]) for tid in ordered_ids if tid in tasks_by_id]
+        items = [
+            self._to_response(tasks_by_id[tid], now=now)
+            for tid in ordered_ids
+            if tid in tasks_by_id
+        ]
         return PrioritizedTasksResponse(
             total_pending=total_pending,
             returned=len(items),
@@ -345,19 +408,30 @@ class TaskService:
         )
 
     def get_next_task(self, *, user_id: int) -> NextTaskResponse:
-        total_pending, top_id = dsa_registry.next_task_id(user_id=user_id, db=self.db)
+        now = self._now()
+        total_pending, top_id = dsa_registry.next_task_id(
+            user_id=user_id,
+            db=self.db,
+            now=now,
+        )
         top_task: TaskResponse | None = None
         if top_id is not None:
             record = self.task_repo.get_by_id_for_user(task_id=top_id, user_id=user_id)
             if record is not None:
-                top_task = self._to_response(record)
+                top_task = self._to_response(record, now=now)
         return NextTaskResponse(total_pending=total_pending, task=top_task)
 
     def get_recommendations(self, *, user_id: int, k: int = 5) -> RecommendationsResponse:
-        total_pending, top_ids = dsa_registry.top_k_ids(user_id=user_id, k=k, db=self.db)
+        now = self._now()
+        total_pending, top_ids = dsa_registry.top_k_ids(
+            user_id=user_id,
+            k=k,
+            db=self.db,
+            now=now,
+        )
         tasks_by_id = self.task_repo.get_many_by_ids_for_user(task_ids=top_ids, user_id=user_id)
         items = [
-            RecommendationItem(rank=rank, task=self._to_response(tasks_by_id[tid]))
+            RecommendationItem(rank=rank, task=self._to_response(tasks_by_id[tid], now=now))
             for rank, tid in enumerate(top_ids, start=1)
             if tid in tasks_by_id
         ]
@@ -387,6 +461,7 @@ class TaskService:
         )
 
     def undo_last_action(self, *, user_id: int) -> UndoResultResponse:
+        now = self._now()
         entry = dsa_registry.pop_undo(user_id=user_id, db=self.db)
         if entry is None:
             raise NotFoundError("No task operations available to undo.")
@@ -395,26 +470,35 @@ class TaskService:
 
         if entry.action == "create":
             task = self.task_repo.get_by_id_for_user(task_id=entry.task_id, user_id=user_id)
-            if task is not None:
-                self.event_repo.log_event(
-                    user_id=user_id,
-                    task_id=None,
-                    event_type=TaskEventType.UNDONE,
-                    category_snapshot=task.category,
-                )
-                self.task_repo.delete(task)
-                self.db.commit()
-                dsa_registry.sync_delete(user_id=user_id, task_id=entry.task_id, db=self.db)
-            else:
+            if task is None:
                 raise ConflictError("Task created by that operation no longer exists.")
+            self.event_repo.log_event(
+                user_id=user_id,
+                task_id=None,
+                event_type=TaskEventType.UNDONE,
+                category_snapshot=task.category,
+            )
+            self.task_repo.delete(task)
+            self.db.commit()
+            dsa_registry.sync_delete(user_id=user_id, task_id=entry.task_id, db=self.db)
 
         elif entry.action in ("update", "complete"):
-            if entry.before_state is None:
-                raise ConflictError("Undo snapshot is missing prior task state.")
+            if entry.before_state is None or entry.after_state is None:
+                raise ConflictError("Undo snapshot is incomplete.")
             task = self.task_repo.get_by_id_for_user(task_id=entry.task_id, user_id=user_id)
             if task is None:
                 raise ConflictError("Cannot undo update because the task no longer exists.")
+            if not _matches_snapshot_state(task, entry.after_state):
+                raise ConflictError(
+                    "Cannot undo because this task was modified after the recorded action."
+                )
             _apply_snapshot(task, entry.before_state)
+            task.priority_score = compute_priority_score(
+                priority=task.priority,
+                deadline=task.deadline,
+                status=task.status,
+                now=now,
+            )
             self.task_repo.save(task)
             self.event_repo.log_event(
                 user_id=user_id,
@@ -424,32 +508,67 @@ class TaskService:
             )
             self.db.commit()
             self.db.refresh(task)
-            dsa_registry.sync_upsert(user_id=user_id, task=task, db=self.db)
-            restored_response = self._to_response(task)
+            dsa_registry.sync_upsert(user_id=user_id, task=task, db=self.db, now=now)
+            restored_response = self._to_response(task, now=now)
 
         elif entry.action == "delete":
             if entry.before_state is None:
                 raise ConflictError("Undo snapshot is missing deleted task state.")
             snap = entry.before_state
-            restored = Task(
-                id=snap["id"],
-                user_id=user_id,
-                title=snap["title"],
-                description=snap["description"],
-                category=snap["category"],
-                ml_confidence=snap["ml_confidence"],
-                category_overridden=snap["category_overridden"],
-                priority=snap["priority"],
-                priority_score=snap["priority_score"],
-                status=snap["status"],
-                estimated_minutes=snap["estimated_minutes"],
-                deadline=snap["deadline"],
-                tags_json=snap["tags_json"],
-                completed_at=snap["completed_at"],
-                created_at=snap["created_at"] or utc_now(),
-                updated_at=utc_now(),
-            )
+            # Guard against SQLite INTEGER PRIMARY KEY reuse after deletion.
+            desired_id: int | None = snap["id"]
+            if desired_id is not None and self.db.get(Task, desired_id) is not None:
+                desired_id = None
+
+            restored_kwargs: dict[str, Any] = {
+                "user_id": user_id,
+                "title": snap["title"],
+                "description": snap["description"],
+                "category": snap["category"],
+                "ml_confidence": snap["ml_confidence"],
+                "category_overridden": snap["category_overridden"],
+                "priority": snap["priority"],
+                "priority_score": compute_priority_score(
+                    priority=snap["priority"],
+                    deadline=snap["deadline"],
+                    status=snap["status"],
+                    now=now,
+                ),
+                "status": snap["status"],
+                "estimated_minutes": snap["estimated_minutes"],
+                "deadline": snap["deadline"],
+                "tags_json": snap["tags_json"],
+                "completed_at": snap["completed_at"],
+                "created_at": snap["created_at"] or now,
+                "updated_at": now,
+            }
+            if desired_id is not None:
+                restored_kwargs["id"] = desired_id
+
+            restored = Task(**restored_kwargs)
             self.task_repo.create(restored)
+
+            # Re-link prior events and ML feedback rows that became NULL via ON DELETE SET NULL.
+            event_ids = snap.get("linked_event_ids") or []
+            if event_ids:
+                for ev in self.db.execute(
+                    select(TaskEvent).where(
+                        TaskEvent.user_id == user_id,
+                        TaskEvent.id.in_(event_ids),
+                    )
+                ).scalars():
+                    ev.task_id = restored.id
+
+            feedback_ids = snap.get("linked_feedback_ids") or []
+            if feedback_ids:
+                for fb in self.db.execute(
+                    select(CategoryFeedback).where(
+                        CategoryFeedback.user_id == user_id,
+                        CategoryFeedback.id.in_(feedback_ids),
+                    )
+                ).scalars():
+                    fb.task_id = restored.id
+
             self.event_repo.log_event(
                 user_id=user_id,
                 task_id=restored.id,
@@ -458,13 +577,13 @@ class TaskService:
             )
             self.db.commit()
             self.db.refresh(restored)
-            dsa_registry.sync_upsert(user_id=user_id, task=restored, db=self.db)
-            restored_response = self._to_response(restored)
+            dsa_registry.sync_upsert(user_id=user_id, task=restored, db=self.db, now=now)
+            restored_response = self._to_response(restored, now=now)
 
         remaining, _, _ = dsa_registry.undo_history(user_id=user_id, limit=0, db=self.db)
         return UndoResultResponse(
             undone_action=entry.action,
-            task_id=entry.task_id,
+            task_id=restored_response.id if restored_response else entry.task_id,
             description=entry.description,
             restored_task=restored_response,
             remaining_undo_depth=remaining,
@@ -481,27 +600,14 @@ class TaskService:
         task_id: int,
         k: int = 5,
     ) -> SimilarTasksResponse:
+        now = self._now()
         target = self._get_owned_task(user_id=user_id, task_id=task_id)
         all_tasks, _ = self.task_repo.list_for_user(user_id=user_id, limit=500, offset=0)
 
-        def _as_dict(task: Task) -> dict[str, Any]:
-            try:
-                tags = json.loads(task.tags_json) if task.tags_json else []
-            except json.JSONDecodeError:
-                tags = []
-            return {
-                "id": task.id,
-                "title": task.title,
-                "description": task.description,
-                "tags": tags if isinstance(tags, list) else [],
-                "priority_score": task.priority_score,
-                "deadline": task.deadline,
-            }
-
         tasks_by_id = {task.id: task for task in all_tasks}
         recs = find_similar_tasks(
-            target_task=_as_dict(target),
-            candidate_tasks=[_as_dict(t) for t in all_tasks],
+            target_task=_task_to_recommender_dict(target, now),
+            candidate_tasks=[_task_to_recommender_dict(t, now) for t in all_tasks],
             k=k,
         )
         items = [
@@ -512,7 +618,7 @@ class TaskService:
                 normalized_urgency_score=rec.normalized_urgency_score,
                 combined_score=rec.combined_score,
                 reason=rec.reason,
-                task=self._to_response(tasks_by_id[rec.task_id]),
+                task=self._to_response(tasks_by_id[rec.task_id], now=now),
             )
             for rank, rec in enumerate(recs, start=1)
             if rec.task_id in tasks_by_id
@@ -525,29 +631,21 @@ class TaskService:
         user_id: int,
         k: int = 5,
     ) -> PersonalizedRecommendationsResponse:
+        now = self._now()
         all_tasks, _ = self.task_repo.list_for_user(user_id=user_id, limit=500, offset=0)
-        pending = [t for t in all_tasks if t.status in (TaskStatus.TODO.value, TaskStatus.IN_PROGRESS.value)]
-        # Active/completed tasks form the user's focus profile (strictly user-scoped).
-        profile = [t for t in all_tasks if t.status in (TaskStatus.IN_PROGRESS.value, TaskStatus.COMPLETED.value)]
-
-        def _as_dict(task: Task) -> dict[str, Any]:
-            try:
-                tags = json.loads(task.tags_json) if task.tags_json else []
-            except json.JSONDecodeError:
-                tags = []
-            return {
-                "id": task.id,
-                "title": task.title,
-                "description": task.description,
-                "tags": tags if isinstance(tags, list) else [],
-                "priority_score": task.priority_score,
-                "deadline": task.deadline,
-            }
+        pending = [
+            t for t in all_tasks if t.status in (TaskStatus.TODO.value, TaskStatus.IN_PROGRESS.value)
+        ]
+        profile = [
+            t
+            for t in all_tasks
+            if t.status in (TaskStatus.IN_PROGRESS.value, TaskStatus.COMPLETED.value)
+        ]
 
         tasks_by_id = {task.id: task for task in pending}
         strategy, recs = recommend_personalized_tasks(
-            pending_tasks=[_as_dict(t) for t in pending],
-            profile_tasks=[_as_dict(t) for t in profile],
+            pending_tasks=[_task_to_recommender_dict(t, now) for t in pending],
+            profile_tasks=[_task_to_recommender_dict(t, now) for t in profile],
             k=k,
         )
         items = [
@@ -558,7 +656,7 @@ class TaskService:
                 normalized_urgency_score=rec.normalized_urgency_score,
                 combined_score=rec.combined_score,
                 reason=rec.reason,
-                task=self._to_response(tasks_by_id[rec.task_id]),
+                task=self._to_response(tasks_by_id[rec.task_id], now=now),
             )
             for rank, rec in enumerate(recs, start=1)
             if rec.task_id in tasks_by_id
@@ -573,25 +671,25 @@ class TaskService:
     def _get_owned_task(self, *, user_id: int, task_id: int) -> Task:
         task = self.task_repo.get_by_id_for_user(task_id=task_id, user_id=user_id)
         if task is None:
-            # Return 404 for both missing and foreign-owned tasks to prevent IDOR leaks.
             raise NotFoundError("Task not found.")
         return task
 
     @staticmethod
-    def _to_response(task: Task) -> TaskResponse:
-        try:
-            tags = json.loads(task.tags_json) if task.tags_json else []
-            if not isinstance(tags, list):
-                tags = []
-        except json.JSONDecodeError:
-            tags = []
-
-        deadline_utc = _as_utc(task.deadline)
+    def _to_response(task: Task, *, now: datetime | None = None) -> TaskResponse:
+        ref_now = as_utc(now) or utc_now()
+        tags = _parse_tags_json(task.tags_json)
+        deadline_utc = as_utc(task.deadline)
         status_enum = TaskStatus(task.status)
         is_overdue = (
             deadline_utc is not None
             and status_enum not in (TaskStatus.COMPLETED, TaskStatus.ARCHIVED)
-            and deadline_utc < utc_now()
+            and deadline_utc < ref_now
+        )
+        live_score = compute_priority_score(
+            priority=task.priority,
+            deadline=deadline_utc,
+            status=status_enum,
+            now=ref_now,
         )
 
         return TaskResponse(
@@ -603,13 +701,13 @@ class TaskService:
             ml_confidence=task.ml_confidence,
             category_overridden=task.category_overridden,
             priority=TaskPriority(task.priority),
-            priority_score=task.priority_score,
+            priority_score=live_score,
             status=status_enum,
             estimated_minutes=task.estimated_minutes,
             deadline=deadline_utc,
             tags=tags,
             is_overdue=is_overdue,
-            completed_at=_as_utc(task.completed_at),
-            created_at=_as_utc(task.created_at) or utc_now(),
-            updated_at=_as_utc(task.updated_at) or utc_now(),
+            completed_at=as_utc(task.completed_at),
+            created_at=as_utc(task.created_at) or ref_now,
+            updated_at=as_utc(task.updated_at) or ref_now,
         )

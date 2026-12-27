@@ -128,6 +128,9 @@ export const api = {
   getPersonalizedRecommendations: (k = 5) => request(`/ml/recommendations?k=${k}`),
   getSimilarTasks: (taskId, k = 5) => request(`/tasks/${taskId}/similar?k=${k}`),
 
-  // Analytics (Pandas + NumPy)
-  getAnalyticsOverview: (days = 14) => request(`/analytics/overview?days=${days}`),
+  // Analytics (Pandas + NumPy) — pass browser UTC offset (e.g. +330 for IST)
+  getAnalyticsOverview: (days = 14) => {
+    const tzOffset = -new Date().getTimezoneOffset()
+    return request(`/analytics/overview?days=${days}&tz_offset_minutes=${tzOffset}`)
+  },
 }

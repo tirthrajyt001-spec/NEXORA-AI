@@ -1,15 +1,23 @@
 import re
+import unicodedata
 from dataclasses import dataclass
 
 from app.dsa.hash_map import HashMap
 
 _WHITESPACE_RE = re.compile(r"\s+")
-_TOKEN_SPLIT_RE = re.compile(r"[^a-z0-9]+")
+# Devanagari danda (।) and double danda (॥) sit inside U+0900-U+097F and must be stripped explicitly.
+_DEVANAGARI_PUNCT_RE = re.compile(r"[\u0964\u0965]+")
+# Preserve Unicode letters/digits AND Devanagari consonants/matras while splitting punctuation.
+_TOKEN_SPLIT_RE = re.compile(r"[^\w\u0900-\u0963\u0966-\u097F]+", flags=re.UNICODE)
 
 
 def normalize_text(text: str) -> str:
-    """Normalize text for case-insensitive Trie indexing and prefix search."""
-    return _WHITESPACE_RE.sub(" ", text.strip().lower())
+    """Normalize text with Unicode NFC, lowercasing, and Devanagari punctuation cleanup."""
+    if not text:
+        return ""
+    cleaned = unicodedata.normalize("NFC", text).lower()
+    cleaned = _DEVANAGARI_PUNCT_RE.sub(" ", cleaned)
+    return _WHITESPACE_RE.sub(" ", cleaned).strip()
 
 
 def extract_index_tokens(title: str, extra_tokens: list[str] | None = None) -> list[tuple[str, int]]:

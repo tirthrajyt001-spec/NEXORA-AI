@@ -6,6 +6,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.db.base import utc_now
 from app.db.models.task import Task, TaskStatus
 from app.dsa import (
     BoundedStack,
@@ -16,18 +17,14 @@ from app.dsa import (
     UndoEntry,
     select_top_k,
 )
+from app.services.scoring import as_utc, compute_priority_score
 
 PENDING_STATUSES = {TaskStatus.TODO.value, TaskStatus.IN_PROGRESS.value}
 
 
 def _to_utc_ts(value: datetime | None) -> float | None:
-    if value is None:
-        return None
-    if value.tzinfo is None:
-        value = value.replace(tzinfo=timezone.utc)
-    else:
-        value = value.astimezone(timezone.utc)
-    return value.timestamp()
+    dt = as_utc(value)
+    return dt.timestamp() if dt is not None else None
 
 
 def _parse_tags(tags_json: str | None) -> list[str]:
@@ -40,18 +37,22 @@ def _parse_tags(tags_json: str | None) -> list[str]:
         return []
 
 
-def _to_heap_entry(task: Task) -> HeapEntry:
+def _to_heap_entry_from_record(record: dict[str, Any], now: datetime) -> HeapEntry:
+    live_score = compute_priority_score(
+        priority=record["priority"],
+        deadline=record["deadline"],
+        status=record["status"],
+        now=now,
+    )
+    record["priority_score"] = live_score
     return HeapEntry(
-        task_id=task.id,
-        priority_score=float(task.priority_score),
-        deadline_ts=_to_utc_ts(task.deadline),
+        task_id=int(record["id"]),
+        priority_score=live_score,
+        deadline_ts=_to_utc_ts(record["deadline"]),
     )
 
 
 def _to_cache_record(task: Task) -> dict[str, Any]:
-    deadline = task.deadline
-    if deadline is not None and deadline.tzinfo is None:
-        deadline = deadline.replace(tzinfo=timezone.utc)
     return {
         "id": task.id,
         "title": task.title,
@@ -59,7 +60,7 @@ def _to_cache_record(task: Task) -> dict[str, Any]:
         "priority": task.priority,
         "priority_score": float(task.priority_score),
         "status": task.status,
-        "deadline": deadline,
+        "deadline": as_utc(task.deadline),
         "tags": _parse_tags(task.tags_json),
     }
 
@@ -68,10 +69,10 @@ def _is_pending(status_value: str) -> bool:
     return status_value in PENDING_STATUSES
 
 
-def _trie_weight(task: Task) -> int:
+def _trie_weight(priority_score: float, status_value: str) -> int:
     """Boost higher-priority pending tasks subtly in autocomplete ordering."""
-    if task.status in PENDING_STATUSES:
-        return max(1, int(round(task.priority_score))) + 2
+    if status_value in PENDING_STATUSES:
+        return max(1, int(round(priority_score))) + 2
     return 1
 
 
@@ -79,6 +80,9 @@ class UserDSAWorkspace:
     """
     Isolated per-user DSA workspace.
     No user's Trie, Heap, HashMap, or Undo Stack ever shares data with another user.
+
+    NOTE: In-memory state requires running with a single server worker process;
+    undo history is volatile and lost on server restart.
     """
 
     def __init__(self, user_id: int, max_undo_size: int = 50) -> None:
@@ -89,39 +93,58 @@ class UserDSAWorkspace:
         self.task_map: HashMap[int, dict[str, Any]] = HashMap()
         self.undo_stack = BoundedStack(max_size=max_undo_size)
 
-    def hydrate_from_tasks(self, tasks: list[Task]) -> None:
+    def hydrate_from_tasks(self, tasks: list[Task], now: datetime | None = None) -> None:
+        ref_now = as_utc(now) or utc_now()
         self.priority_queue.clear()
         self.trie.clear()
         self.task_map.clear()
 
         pending_entries: list[HeapEntry] = []
         for task in tasks:
-            self.task_map.put(task.id, _to_cache_record(task))
+            record = _to_cache_record(task)
+            self.task_map.put(task.id, record)
+            if _is_pending(record["status"]):
+                entry = _to_heap_entry_from_record(record, ref_now)
+                pending_entries.append(entry)
             self.trie.insert(
                 title=task.title,
                 task_id=task.id,
-                weight=_trie_weight(task),
-                extra_tokens=_parse_tags(task.tags_json),
+                weight=_trie_weight(record["priority_score"], record["status"]),
+                extra_tokens=record["tags"],
             )
-            if _is_pending(task.status):
-                pending_entries.append(_to_heap_entry(task))
 
-        # Floyd's O(n) bottom-up heapify for fast hydration.
+        # Floyd's O(n) bottom-up heapify.
         self.priority_queue.rebuild(pending_entries)
         self.hydrated = True
 
-    def sync_upsert(self, task: Task) -> None:
-        self.task_map.put(task.id, _to_cache_record(task))
+    def refresh_heap_for_time(self, now: datetime) -> None:
+        """
+        Recompute time-dependent deadline urgency scores and rebuild the heap in O(n)
+        so tasks crossing their deadlines immediately move up without writes or restarts.
+        """
+        pending_entries: list[HeapEntry] = []
+        for record in self.task_map.values():
+            if _is_pending(record["status"]):
+                pending_entries.append(_to_heap_entry_from_record(record, now))
+        self.priority_queue.rebuild(pending_entries)
+
+    def sync_upsert(self, task: Task, now: datetime | None = None) -> None:
+        ref_now = as_utc(now) or utc_now()
+        record = _to_cache_record(task)
+        if _is_pending(record["status"]):
+            entry = _to_heap_entry_from_record(record, ref_now)
+            self.priority_queue.update_task(entry)
+        else:
+            record["priority_score"] = 0.0
+            self.priority_queue.remove_task(task.id)
+
+        self.task_map.put(task.id, record)
         self.trie.update(
             title=task.title,
             task_id=task.id,
-            weight=_trie_weight(task),
-            extra_tokens=_parse_tags(task.tags_json),
+            weight=_trie_weight(record["priority_score"], record["status"]),
+            extra_tokens=record["tags"],
         )
-        if _is_pending(task.status):
-            self.priority_queue.update_task(_to_heap_entry(task))
-        else:
-            self.priority_queue.remove_task(task.id)
 
     def sync_delete(self, task_id: int) -> None:
         self.task_map.delete(task_id)
@@ -143,7 +166,12 @@ class UserDSAWorkspace:
 
 
 class DSARegistry:
-    """Thread-safe registry storing isolated UserDSAWorkspace instances in a HashMap."""
+    """
+    Thread-safe registry storing isolated UserDSAWorkspace instances in a HashMap.
+
+    Every public method acquires `self._lock` and never leaks mutable workspace
+    references outside the lock. Assumes single-process deployment (1 Uvicorn worker).
+    """
 
     def __init__(self) -> None:
         self._lock = threading.RLock()
@@ -154,62 +182,132 @@ class DSARegistry:
         with self._lock:
             self._workspaces.clear()
 
-    def get_workspace(self, user_id: int, db: Session) -> UserDSAWorkspace:
-        with self._lock:
-            workspace = self._workspaces.get(user_id)
-            if workspace is None:
-                workspace = UserDSAWorkspace(user_id=user_id)
-                self._workspaces.put(user_id, workspace)
-            if not workspace.hydrated:
-                stmt = select(Task).where(Task.user_id == user_id)
-                tasks = list(db.execute(stmt).scalars().all())
-                workspace.hydrate_from_tasks(tasks)
-            return workspace
+    def _get_workspace(
+        self,
+        user_id: int,
+        db: Session,
+        now: datetime | None = None,
+    ) -> UserDSAWorkspace:
+        workspace = self._workspaces.get(user_id)
+        if workspace is None:
+            workspace = UserDSAWorkspace(user_id=user_id)
+            self._workspaces.put(user_id, workspace)
+        if not workspace.hydrated:
+            stmt = select(Task).where(Task.user_id == user_id)
+            tasks = list(db.execute(stmt).scalars().all())
+            workspace.hydrate_from_tasks(tasks, now=now)
+        return workspace
 
-    def sync_upsert(self, *, user_id: int, task: Task, db: Session) -> None:
+    def sync_upsert(
+        self,
+        *,
+        user_id: int,
+        task: Task,
+        db: Session,
+        now: datetime | None = None,
+    ) -> None:
         with self._lock:
-            ws = self.get_workspace(user_id, db)
-            ws.sync_upsert(task)
+            ws = self._get_workspace(user_id, db, now=now)
+            ws.sync_upsert(task, now=now)
+
+    def sync_upsert_and_push_undo(
+        self,
+        *,
+        user_id: int,
+        task: Task,
+        undo_entry: UndoEntry,
+        db: Session,
+        now: datetime | None = None,
+    ) -> None:
+        """Atomically update Heap/Trie/HashMap and push undo snapshot under one lock."""
+        with self._lock:
+            ws = self._get_workspace(user_id, db, now=now)
+            ws.sync_upsert(task, now=now)
+            ws.undo_stack.push(undo_entry)
 
     def sync_delete(self, *, user_id: int, task_id: int, db: Session) -> None:
         with self._lock:
-            ws = self.get_workspace(user_id, db)
+            ws = self._get_workspace(user_id, db)
             ws.sync_delete(task_id)
 
-    def push_undo(self, *, user_id: int, entry: UndoEntry, db: Session) -> None:
+    def sync_delete_and_push_undo(
+        self,
+        *,
+        user_id: int,
+        task_id: int,
+        undo_entry: UndoEntry,
+        db: Session,
+    ) -> None:
+        """Atomically remove from Heap/Trie/HashMap and push undo snapshot under one lock."""
         with self._lock:
-            ws = self.get_workspace(user_id, db)
-            ws.undo_stack.push(entry)
+            ws = self._get_workspace(user_id, db)
+            ws.sync_delete(task_id)
+            ws.undo_stack.push(undo_entry)
 
     def pop_undo(self, *, user_id: int, db: Session) -> UndoEntry | None:
         with self._lock:
-            ws = self.get_workspace(user_id, db)
+            ws = self._get_workspace(user_id, db)
             return ws.undo_stack.pop()
 
-    def undo_history(self, *, user_id: int, limit: int, db: Session) -> tuple[int, int, list[UndoEntry]]:
+    def undo_history(
+        self,
+        *,
+        user_id: int,
+        limit: int,
+        db: Session,
+    ) -> tuple[int, int, list[UndoEntry]]:
         with self._lock:
-            ws = self.get_workspace(user_id, db)
+            ws = self._get_workspace(user_id, db)
             return (
                 len(ws.undo_stack),
                 ws.undo_stack.max_size,
                 ws.undo_stack.history(limit=limit),
             )
 
-    def prioritized_ids(self, *, user_id: int, limit: int, db: Session) -> tuple[int, list[int]]:
+    def prioritized_ids(
+        self,
+        *,
+        user_id: int,
+        limit: int,
+        db: Session,
+        now: datetime | None = None,
+    ) -> tuple[int, list[int]]:
+        """Refresh time-dependent scores in O(n), then extract top `limit` from BinaryMaxHeap."""
+        ref_now = as_utc(now) or utc_now()
         with self._lock:
-            ws = self.get_workspace(user_id, db)
+            ws = self._get_workspace(user_id, db, now=ref_now)
+            ws.refresh_heap_for_time(ref_now)
             entries = ws.priority_queue.ranked_pending(limit=limit)
             return len(ws.priority_queue), [entry.task_id for entry in entries]
 
-    def next_task_id(self, *, user_id: int, db: Session) -> tuple[int, int | None]:
+    def next_task_id(
+        self,
+        *,
+        user_id: int,
+        db: Session,
+        now: datetime | None = None,
+    ) -> tuple[int, int | None]:
+        """Refresh time-dependent scores in O(n), then peek root of BinaryMaxHeap in O(1)."""
+        ref_now = as_utc(now) or utc_now()
         with self._lock:
-            ws = self.get_workspace(user_id, db)
+            ws = self._get_workspace(user_id, db, now=ref_now)
+            ws.refresh_heap_for_time(ref_now)
             top = ws.priority_queue.next_important()
             return len(ws.priority_queue), (top.task_id if top is not None else None)
 
-    def top_k_ids(self, *, user_id: int, k: int, db: Session) -> tuple[int, list[int]]:
+    def top_k_ids(
+        self,
+        *,
+        user_id: int,
+        k: int,
+        db: Session,
+        now: datetime | None = None,
+    ) -> tuple[int, list[int]]:
+        """Refresh time-dependent scores in O(n), then select top-K via TopKMinHeap in O(n log k)."""
+        ref_now = as_utc(now) or utc_now()
         with self._lock:
-            ws = self.get_workspace(user_id, db)
+            ws = self._get_workspace(user_id, db, now=ref_now)
+            ws.refresh_heap_for_time(ref_now)
             all_pending = ws.priority_queue.entries()
             selected = select_top_k(all_pending, k=k)
             return len(all_pending), [entry.task_id for entry in selected]
@@ -223,7 +321,7 @@ class DSARegistry:
         db: Session,
     ) -> list[dict[str, Any]]:
         with self._lock:
-            ws = self.get_workspace(user_id, db)
+            ws = self._get_workspace(user_id, db)
             matches = ws.trie.search_prefix(query, limit=limit)
             suggestions: list[dict[str, Any]] = []
             for match in matches:
@@ -247,7 +345,7 @@ class DSARegistry:
 
     def status_snapshot(self, *, user_id: int, db: Session) -> dict[str, Any]:
         with self._lock:
-            ws = self.get_workspace(user_id, db)
+            ws = self._get_workspace(user_id, db)
             return ws.status_snapshot()
 
 

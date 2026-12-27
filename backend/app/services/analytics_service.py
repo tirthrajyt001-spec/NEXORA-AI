@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 
 import numpy as np
@@ -17,6 +18,7 @@ from app.schemas.analytics import (
     StatusBreakdownItem,
     UpcomingDeadlineItem,
 )
+from app.services.task_service import compute_priority_score
 
 
 def _as_utc(value: datetime | None) -> datetime | None:
@@ -27,11 +29,15 @@ def _as_utc(value: datetime | None) -> datetime | None:
     return value.astimezone(timezone.utc)
 
 
-def _compute_streak(completed_dates: set[str], today_utc: datetime) -> int:
-    """Count consecutive UTC days ending today (or yesterday) with >=1 completed task."""
+def _to_local_date_str(value: datetime, tz: timezone) -> str:
+    return (_as_utc(value) or value).astimezone(tz).date().isoformat()
+
+
+def _compute_streak(completed_dates: set[str], today_local: datetime) -> int:
+    """Count consecutive local days ending today (or yesterday) with >=1 completed task."""
     if not completed_dates:
         return 0
-    cursor = today_utc.date()
+    cursor = today_local.date()
     if cursor.isoformat() not in completed_dates:
         cursor = cursor - timedelta(days=1)
         if cursor.isoformat() not in completed_dates:
@@ -46,11 +52,21 @@ def _compute_streak(completed_dates: set[str], today_utc: datetime) -> int:
 class AnalyticsService:
     """Server-side productivity analytics powered by Pandas and NumPy (strictly user-scoped)."""
 
-    def __init__(self, db: Session) -> None:
+    def __init__(self, db: Session, clock: Callable[[], datetime] = utc_now) -> None:
         self.db = db
+        self.clock = clock
 
-    def get_overview(self, *, user_id: int, days: int = 14) -> AnalyticsOverviewResponse:
-        now = utc_now()
+    def get_overview(
+        self,
+        *,
+        user_id: int,
+        days: int = 14,
+        tz_offset_minutes: int = 0,
+    ) -> AnalyticsOverviewResponse:
+        now = _as_utc(self.clock()) or utc_now()
+        user_tz = timezone(timedelta(minutes=tz_offset_minutes))
+        now_local = now.astimezone(user_tz)
+
         tasks = list(
             self.db.execute(select(Task).where(Task.user_id == user_id)).scalars().all()
         )
@@ -60,8 +76,8 @@ class AnalyticsService:
             ).scalars().all()
         )
 
-        # Build zero-filled daily trend window using Pandas date_range.
-        end_date = now.date()
+        # Build zero-filled daily trend window in the caller's timezone (e.g. IST +330).
+        end_date = now_local.date()
         start_date = end_date - timedelta(days=days - 1)
         date_index = pd.date_range(start=start_date, end=end_date, freq="D").strftime("%Y-%m-%d")
         trend_df = pd.DataFrame(
@@ -74,7 +90,7 @@ class AnalyticsService:
                 [
                     {
                         "event_type": ev.event_type,
-                        "date": (_as_utc(ev.occurred_at) or now).date().isoformat(),
+                        "date": _to_local_date_str(ev.occurred_at or now, user_tz),
                     }
                     for ev in events
                 ]
@@ -95,7 +111,6 @@ class AnalyticsService:
                 if dt in trend_df.index:
                     trend_df.loc[dt, "completed"] = int(count)
 
-        # Handle brand-new user with zero tasks cleanly.
         if not tasks:
             return AnalyticsOverviewResponse(
                 days=days,
@@ -132,6 +147,12 @@ class AnalyticsService:
             deadline_utc = _as_utc(task.deadline)
             is_pending = task.status in (TaskStatus.TODO.value, TaskStatus.IN_PROGRESS.value)
             is_overdue = bool(is_pending and deadline_utc is not None and deadline_utc < now)
+            live_score = compute_priority_score(
+                priority=task.priority,
+                deadline=deadline_utc,
+                status=task.status,
+                now=now,
+            )
             rows.append(
                 {
                     "id": task.id,
@@ -139,7 +160,7 @@ class AnalyticsService:
                     "category": task.category,
                     "priority": task.priority,
                     "status": task.status,
-                    "priority_score": float(task.priority_score),
+                    "priority_score": live_score,
                     "estimated_minutes": int(task.estimated_minutes or 0),
                     "deadline": deadline_utc,
                     "is_pending": is_pending,
@@ -163,7 +184,6 @@ class AnalyticsService:
         avg_priority = round(float(np.mean(pending_scores)), 2) if pending_scores.size else 0.0
         est_minutes_pending = int(df.loc[df["is_pending"], "estimated_minutes"].sum())
 
-        # Category distribution via Pandas groupby
         cat_grp = (
             df.groupby("category")
             .agg(
@@ -184,15 +204,11 @@ class AnalyticsService:
             for _, r in cat_grp.iterrows()
         ]
 
-        # Priority distribution ordered consistently
         priority_order = ["critical", "high", "medium", "low"]
-        pri_grp = (
-            df.groupby("priority")
-            .agg(
-                total=("id", "count"),
-                pending=("is_pending", "sum"),
-                completed=("is_completed", "sum"),
-            )
+        pri_grp = df.groupby("priority").agg(
+            total=("id", "count"),
+            pending=("is_pending", "sum"),
+            completed=("is_completed", "sum"),
         )
         priority_distribution = [
             PriorityBreakdownItem(
@@ -204,14 +220,12 @@ class AnalyticsService:
             for pri in priority_order
         ]
 
-        # Status distribution
         status_counts = df["status"].value_counts().to_dict()
         status_distribution = [
             StatusBreakdownItem(status=s.value, count=int(status_counts.get(s.value, 0)))
             for s in TaskStatus
         ]
 
-        # Upcoming deadlines (pending tasks with deadline, nearest first, max 6)
         upcoming_candidates = [r for r in rows if r["is_pending"] and r["deadline"] is not None]
         upcoming_candidates.sort(key=lambda r: (r["deadline"], -r["priority_score"], r["id"]))
         upcoming_deadlines = [
@@ -240,7 +254,7 @@ class AnalyticsService:
                 completion_rate=completion_rate,
                 avg_priority_score=avg_priority,
                 total_estimated_minutes_pending=est_minutes_pending,
-                streak_days=_compute_streak(completed_dates, now),
+                streak_days=_compute_streak(completed_dates, now_local),
             ),
             category_distribution=category_distribution,
             priority_distribution=priority_distribution,
