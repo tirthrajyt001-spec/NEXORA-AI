@@ -1,4 +1,10 @@
-# NEXORA AI — Intelligent Productivity Management System
+# NEXORA-AI
+
+🚀 AI-Powered Application
+
+🌐 **Live Demo:**
+
+[Visit NEXORA-AI](https://nexora-ai-txeg.onrender.com)# NEXORA AI — Intelligent Productivity Management System
 
 > **B.Tech CSE Academic Submission & Placement Portfolio Project**  
 > **Budget:** ₹0 / $0 (100% free, local, open-source stack — zero paid APIs or subscriptions)  
