@@ -1,8 +1,8 @@
 # NEXORA AI — System Architecture
 
 > **Architecture Style:** Modular Layered Monolith (Clean Separation of Concerns)  
-> **Deployment Model:** Local-first zero-cost web app (easily containerizable and cloud-upgradeable)  
-> **Data Isolation:** Strict multi-tenant row-level scoping (`user_id`) + namespaced per-user DSA engines
+> **Deployment Model:** Local-first zero-cost web app (**single server worker** required for in-memory DSA & rate limiter)  
+> **Data Isolation:** Strict multi-tenant row-level scoping (`user_id`) + per-user locked DSA workspaces
 
 ---
 
@@ -10,57 +10,62 @@
 
 ```mermaid
 flowchart TB
-    subgraph Client["Frontend (React 19/18 + Vite + Tailwind CSS)"]
-        UI["Responsive Pages & Components<br/>(Dashboard, Tasks, Priority, Search, Auth)"]
+    subgraph Client["Frontend (React 19 + Vite 8 + Tailwind CSS v4)"]
+        UI["Responsive Pages & Components<br/>(Landing, Auth, Dashboard, Tasks, Search, Analytics, About)"]
         Charts["Recharts Visualizations"]
         State["AuthContext & API Client"]
     end
 
-    subgraph API["FastAPI Backend (Python 3.13 / 3.11)"]
+    subgraph API["FastAPI Backend (Python 3.13 / 3.11, Single Worker)"]
         MW["CORS + Security Headers + Exception Handlers"]
-        Routers["Versioned Routers (/api/v1/*)<br/>auth | tasks | search | analytics | ml | dependencies"]
-        AuthDep["JWT Auth Dependency<br/>(get_current_user)"]
+        Routers["Versioned Routers (/api/v1/*)<br/>auth | tasks | search | analytics | ml | dsa"]
+        AuthDep["JWT Auth Dependency<br/>(Pinned HS256 + RevokedToken check)"]
+        RL["In-Memory Sliding-Window Rate Limiter<br/>(login + register)"]
     end
 
     subgraph Services["Service Layer (Business Logic)"]
         AuthSvc["AuthService"]
         TaskSvc["TaskService"]
-        PrioritySvc["PriorityService"]
-        SearchSvc["SearchIndexService"]
-        AnalyticsSvc["AnalyticsService<br/>(Pandas + NumPy)"]
-        MLSvc["MLClassifierService &<br/>SimilarityRecommender"]
+        Scoring["scoring.py<br/>(Shared Priority Formula)"]
+        DSAReg["DSARegistry (RLock)<br/>(per-user workspaces)"]
+        AnalyticsSvc["AnalyticsService<br/>(Pandas + NumPy + TZ offset)"]
+        MLSvc["TaskClassifier &<br/>TaskRecommender"]
     end
 
-    subgraph Core["Genuine DSA & ML Core"]
-        Heap["BinaryMaxHeap<br/>(per-user)"]
-        Trie["PrefixTrie<br/>(per-user)"]
-        Stack["BoundedStack Undo<br/>(Tier 1, per-user)"]
-        DAG["TaskDAG<br/>(Tier 2, per-user)"]
-        TFIDF["TF-IDF + MultinomialNB<br/>(scikit-learn, joblib)"]
+    subgraph Core["Pure-Python DSA & ML Core"]
+        Heap["BinaryMaxHeap<br/>(live O(n) clock rescore)"]
+        TopK["TopKMinHeap<br/>(O(n log k) selection)"]
+        Trie["Trie + Iterative DFS<br/>(NFC + Devanagari)"]
+        HM["HashMap<br/>(Separate Chaining)"]
+        Stack["BoundedStack Undo<br/>(Volatile, max 50)"]
+        TFIDF["TF-IDF FeatureUnion + LR / NB<br/>(scikit-learn, local joblib)"]
     end
 
     subgraph Data["Persistence Layer"]
         Repos["SQLAlchemy 2.0 Repositories<br/>(user_id scoped)"]
         DB[("SQLite (WAL + FK ON)<br/>nexora.db")]
-        Artifacts[("ML Artifacts<br/>model.joblib + metrics.json")]
+        Artifacts[("ML Artifacts<br/>task_classifier.joblib + metrics.json")]
     end
 
     UI --> State
     Charts --> UI
     State -->|REST JSON + Bearer JWT| MW
+    MW --> RL
     MW --> Routers
     Routers --> AuthDep
     AuthDep --> Services
     AuthSvc --> Repos
     TaskSvc --> Repos
-    TaskSvc --> PrioritySvc
-    TaskSvc --> SearchSvc
+    TaskSvc --> Scoring
+    TaskSvc --> DSAReg
     TaskSvc --> MLSvc
-    TaskSvc -.Tier 1.-> Stack
-    TaskSvc -.Tier 2.-> DAG
-    PrioritySvc --> Heap
-    SearchSvc --> Trie
+    DSAReg --> Heap
+    DSAReg --> TopK
+    DSAReg --> Trie
+    DSAReg --> HM
+    DSAReg --> Stack
     AnalyticsSvc --> Repos
+    AnalyticsSvc --> Scoring
     MLSvc --> TFIDF
     TFIDF --> Artifacts
     Repos --> DB
@@ -68,118 +73,81 @@ flowchart TB
 
 ---
 
-## 2. Planned Repository Structure
+## 2. Actual Repository Structure
 
 ```text
-NEXORA_AI/
-├── PROJECT_PLAN.md
-├── ARCHITECTURE.md
-├── TASKS.md
-├── README.md                        # Final submission doc (Day 4)
+NIRVIX_AI/
+├── README.md                        # Fresh-clone setup, API table, demo script
+├── PROJECT_PLAN.md                  # Initial 4-day plan (annotated as completed)
+├── ARCHITECTURE.md                  # This file
+├── TASKS.md                         # Honest implementation checklist
+├── DSA_DOCUMENTATION.md             # Pure-Python DSA complexity & real benchmarks
+├── ML_DOCUMENTATION.md              # Group-aware ML evaluation & tuning history
+├── TEST_REPORT.md                   # Verified test, lint, build & E2E results
+├── start_backend.bat                # Windows convenience launcher
+├── start_frontend.bat               # Windows convenience launcher
 ├── .gitignore
 ├── backend/
 │   ├── .env.example                 # Template only (never commit .env)
-│   ├── requirements.txt             # Clean pinned dependencies
+│   ├── pytest.ini
+│   ├── requirements.txt             # Fully pinned dependencies
+│   ├── scripts/
+│   │   └── benchmark_dsa.py         # Reproducible DSA benchmarks
 │   ├── app/
 │   │   ├── main.py                  # FastAPI app factory, lifespan, middleware
 │   │   ├── core/
-│   │   │   ├── config.py            # Pydantic Settings (env-driven)
-│   │   │   ├── security.py          # Argon2id hashing + JWT encode/decode
-│   │   │   ├── exceptions.py        # Domain exceptions -> HTTP responses
-│   │   │   └── logging.py           # Structured app logger
+│   │   │   ├── config.py            # Pydantic Settings, secret & algorithm allowlist
+│   │   │   ├── security.py          # Argon2id + HS256 JWT with jti claim
+│   │   │   ├── rate_limit.py        # Thread-safe sliding-window auth rate limiter
+│   │   │   ├── exceptions.py        # Domain exceptions -> structured JSON errors
+│   │   │   └── logging.py           # Structured logger
 │   │   ├── db/
 │   │   │   ├── session.py           # SQLAlchemy engine, WAL pragmas, SessionLocal
-│   │   │   ├── base.py              # DeclarativeBase + common mixins
+│   │   │   ├── base.py              # DeclarativeBase + utc_now()
 │   │   │   └── models/
-│   │   │       ├── user.py          # User table
-│   │   │       ├── task.py          # Task table + indexes
-│   │   │       ├── task_event.py    # Audit/completion events for analytics
-│   │   │       └── task_dependency.py # Edges for Tier 2 DAG
-│   │   ├── schemas/                 # Pydantic v2 request/response DTOs
-│   │   │   ├── auth.py
-│   │   │   ├── task.py
-│   │   │   ├── analytics.py
-│   │   │   └── ml.py
+│   │   │       ├── user.py
+│   │   │       ├── task.py
+│   │   │       ├── task_event.py
+│   │   │       ├── category_feedback.py
+│   │   │       ├── revoked_token.py # Server-side logout JWT jti revocation
+│   │   │       └── task_dependency.py # Unused DB stub (DAG NOT implemented)
+│   │   ├── schemas/                 # Pydantic v2 DTOs (auth, task, dsa, ml, analytics)
 │   │   ├── repositories/            # Pure data access (always scoped by user_id)
-│   │   │   ├── user_repo.py
-│   │   │   ├── task_repo.py
-│   │   │   └── event_repo.py
-│   │   ├── dsa/                     # Zero-framework pure Python DSA modules
-│   │   │   ├── priority_heap.py     # Custom BinaryMaxHeap
-│   │   │   ├── trie.py              # Custom PrefixTrie
-│   │   │   ├── undo_stack.py        # Custom BoundedStack (Tier 1)
-│   │   │   └── dependency_graph.py  # Custom TaskDAG + cycle check + topo sort (Tier 2)
-│   │   ├── ml/                      # Reproducible ML pipeline
-│   │   │   ├── data/
-│   │   │   │   └── tasks_dataset.csv
-│   │   │   ├── artifacts/           # Generated by train.py (model.joblib, metrics.json)
-│   │   │   ├── preprocessing.py     # Shared text normalization (no train/serve skew)
-│   │   │   ├── train.py             # Train + stratified CV + save honest metrics
-│   │   │   ├── classifier.py        # Inference wrapper (top-k probs + fallback)
-│   │   │   └── recommender.py       # TF-IDF cosine similarity engine (Tier 1)
-│   │   ├── services/                # Business logic orchestration
+│   │   ├── dsa/                     # Zero-framework pure-Python DSA modules
+│   │   │   ├── hash_map.py
+│   │   │   ├── priority_heap.py
+│   │   │   ├── top_k_heap.py
+│   │   │   ├── trie.py
+│   │   │   └── undo_stack.py
+│   │   ├── ml/
+│   │   │   ├── data/tasks_dataset.csv # 432 synthetic rows, 151 group_ids
+│   │   │   ├── artifacts/           # Generated locally (git-ignored)
+│   │   │   ├── preprocessing.py     # Shared NFC + Devanagari-safe preprocessor
+│   │   │   ├── train.py             # Group-aware CV selection + blind test hook
+│   │   │   ├── classifier.py        # Inference-only wrapper (local joblib warning)
+│   │   │   └── recommender.py       # Per-user TF-IDF cosine + TopKMinHeap
+│   │   ├── services/
 │   │   │   ├── auth_service.py
-│   │   │   ├── task_service.py
-│   │   │   ├── priority_service.py  # Composite urgency formula + per-user heap cache
-│   │   │   ├── search_service.py    # Per-user Trie registry synced with DB
-│   │   │   ├── analytics_service.py # Pandas + NumPy metrics
-│   │   │   └── undo_service.py      # Command snapshot replay (Tier 1)
-│   │   ├── api/
-│   │   │   ├── deps.py              # get_db, get_current_user
-│   │   │   └── v1/
-│   │   │       ├── router.py        # Aggregates all v1 routers
-│   │   │       ├── auth.py
-│   │   │       ├── tasks.py
-│   │   │       ├── search.py
-│   │   │       ├── analytics.py
-│   │   │       ├── ml.py
-│   │   │       └── dependencies.py  # Tier 2 DAG endpoints
-│   │   └── plugins/                 # Extension seam for v2 (PDF, Local AI)
-│   │       └── README.md
-│   ├── scripts/
-│   │   ├── seed_demo.py             # Explicit optional demo account seeder
-│   │   └── benchmark_dsa.py         # Real Trie vs linear & Heap vs sort benchmarks
+│   │   │   ├── scoring.py           # Single shared as_utc() + compute_priority_score()
+│   │   │   ├── dsa_service.py       # DSARegistry (RLock, atomic sync+undo, live rescore)
+│   │   │   ├── task_service.py      # CRUD, undo rollback, PK-reuse & conflict guards
+│   │   │   └── analytics_service.py # Pandas + NumPy with tz_offset_minutes
+│   │   └── api/
+│   │       ├── deps.py              # get_db, get_current_user (checks RevokedToken)
+│   │       └── v1/                  # router, auth, tasks, search, dsa, ml, analytics
 │   └── tests/
-│       ├── conftest.py              # Isolated in-memory/temp SQLite test fixture
-│       ├── unit/
-│       │   ├── test_priority_heap.py
-│       │   ├── test_trie.py
-│       │   ├── test_undo_stack.py
-│       │   ├── test_dependency_graph.py
-│       │   └── test_ml_preprocessing.py
-│       └── integration/
-│           ├── test_auth_api.py
-│           ├── test_tasks_api.py
-│           ├── test_isolation.py    # Explicit User A vs User B security checks
-│           ├── test_search_priority_api.py
-│           ├── test_ml_api.py
-│           └── test_analytics_api.py
+│       ├── conftest.py
+│       ├── unit/                    # DSA, ML, scoring, security, correctness hardening
+│       └── integration/             # Auth, tasks, DSA, ML, analytics, security hardening
 └── frontend/
     ├── package.json
-    ├── vite.config.js               # Dev proxy /api -> localhost:8000
-    ├── tailwind.config.js
+    ├── vite.config.js               # Dev proxy /api -> 127.0.0.1:8000
     ├── index.html
     └── src/
-        ├── main.jsx
-        ├── App.jsx
-        ├── index.css                # Design tokens + responsive base rules
-        ├── api/
-        │   └── client.js            # Fetch wrapper, auth header, 401 handling
-        ├── context/
-        │   └── AuthContext.jsx
-        ├── hooks/
-        │   ├── useDebounce.js
-        │   └── useTasks.js
-        ├── components/
-        │   ├── layout/              # AppShell, Sidebar, MobileNav, TopBar
-        │   ├── ui/                  # Button, Input, Badge, Modal, Skeleton, Toast
-        │   └── charts/              # Recharts wrappers (responsive containers)
-        └── features/
-            ├── auth/                # LoginPage, RegisterPage, ProtectedRoute
-            ├── dashboard/           # DashboardPage, KPI cards, MLMetricsCard
-            ├── tasks/               # TasksPage, TaskCard, TaskFormModal, SimilarTasks
-            ├── priority/            # PriorityQueuePage (visualizes Heap order + scores)
-            └── search/              # AutocompleteSearchBar (Trie-powered)
+        ├── api/client.js            # Fetch wrapper (tz offset + logout revocation)
+        ├── context/                 # AuthContext, ThemeContext, ToastContext
+        ├── components/              # layout, tasks, ui, ErrorBoundary
+        └── pages/                   # Landing, Login, Register, Dashboard, Tasks, Search, Analytics, About
 ```
 
 ---
@@ -190,12 +158,13 @@ NEXORA_AI/
 erDiagram
     USERS ||--o{ TASKS : owns
     USERS ||--o{ TASK_EVENTS : generates
+    USERS ||--o{ CATEGORY_FEEDBACK : submits
     TASKS ||--o{ TASK_EVENTS : logs
-    TASKS ||--o{ TASK_DEPENDENCIES : "blocks / depends_on"
+    TASKS ||--o{ CATEGORY_FEEDBACK : corrects
 
     USERS {
         int id PK
-        string email UK "indexed, lowercase normalized"
+        string email UK
         string full_name
         string password_hash "Argon2id"
         boolean is_active
@@ -205,186 +174,113 @@ erDiagram
 
     TASKS {
         int id PK
-        int user_id FK "indexed, ON DELETE CASCADE"
+        int user_id FK "indexed, CASCADE"
         string title "indexed"
         text description
-        string category "ML-predicted or user-overridden"
-        float ml_confidence "nullable, 0.0-1.0"
-        boolean category_overridden "tracks ML vs manual"
+        string category
+        float ml_confidence "nullable"
+        boolean category_overridden
+        string priority "low | medium | high | critical"
+        float priority_score "persisted snapshot; recomputed live on read"
         string status "todo | in_progress | completed | archived"
-        int importance "1..5"
-        int estimated_minutes "nullable"
-        datetime due_at "nullable, UTC"
-        string tags_json "JSON array of normalized tags"
-        float priority_score "computed deterministically"
-        datetime completed_at "nullable"
-        datetime created_at
-        datetime updated_at
+        int estimated_minutes "nullable, analytics only"
+        datetime deadline "nullable, UTC"
+        string tags_json
+        datetime completed_at "nullable, UTC"
+        datetime created_at "UTC"
+        datetime updated_at "UTC"
     }
 
     TASK_EVENTS {
         int id PK
-        int user_id FK "indexed"
-        int task_id FK "nullable, SET NULL on delete"
-        string event_type "created | updated | status_changed | completed | deleted | undone"
+        int user_id FK
+        int task_id FK "nullable, SET NULL"
+        string event_type
         string category_snapshot
-        datetime occurred_at "indexed, UTC"
+        datetime occurred_at "UTC"
     }
 
-    TASK_DEPENDENCIES {
+    CATEGORY_FEEDBACK {
         int id PK
-        int user_id FK "indexed"
-        int task_id FK "dependent task"
-        int depends_on_task_id FK "prerequisite task"
+        int user_id FK
+        int task_id FK "nullable, SET NULL"
+        text text_snapshot
+        string predicted_category
+        string corrected_category
+        float ml_confidence
+        string model_version
         datetime created_at
+    }
+
+    REVOKED_TOKENS {
+        string jti PK
+        int user_id "indexed"
+        datetime expires_at "indexed, UTC"
+        datetime revoked_at "UTC"
     }
 ```
 
-### Indexing & SQLite Hygiene
-- Enable `PRAGMA foreign_keys = ON`, `PRAGMA journal_mode = WAL`, and `PRAGMA busy_timeout = 5000` on every SQLite connection.
-- Composite indexes:
-  - `(user_id, status, due_at)` on `tasks` for fast dashboard/filter queries.
-  - `(user_id, category)` on `tasks` for analytics grouping.
-  - `(user_id, occurred_at)` on `task_events` for trend time-series queries.
-  - Unique constraint `(task_id, depends_on_task_id)` + check `task_id != depends_on_task_id` on `task_dependencies`.
-- All timestamps stored in **UTC** (ISO-8601).
+- SQLite runs with `PRAGMA foreign_keys = ON`, `PRAGMA journal_mode = WAL`, and `PRAGMA busy_timeout = 5000`.
+- `task_dependencies` table stub exists in models (`backend/app/db/models/task_dependency.py`) for potential future work; **no DAG engine, API, or UI is implemented.**
+- SQLite may return naive `datetime` objects; `app/services/scoring.py:as_utc()` normalizes all read datetimes back to timezone-aware UTC.
 
 ---
 
-## 4. Authentic DSA Designs & Complexity Analysis
+## 4. Shared Priority Scoring Formula (Exact Match to Code)
 
-All DSA modules live under `backend/app/dsa/` with **zero FastAPI/SQLAlchemy imports** so they are pure, testable, and reusable.
+Implemented **once** in [`backend/app/services/scoring.py`](backend/app/services/scoring.py) and shared by `TaskService`, `DSARegistry`, and `AnalyticsService`:
 
-### 4.1 `BinaryMaxHeap` (`priority_heap.py`) — Mandatory M4
-- **Internal Structure:** Array-backed binary max-heap storing `HeapEntry(priority, tie_breaker, task_id)` plus an index map `pos: dict[int, int]` for efficient key updates and removals.
-- **Deterministic Tie-Breaking:** Higher `priority` wins; ties broken by earlier `due_at` (then lower `task_id`).
-- **Composite Urgency Score Formula** (`services/priority_service.py`):
-  $$\text{Score}(t) = w_i \cdot I(t) + w_d \cdot D(t) + w_e \cdot E(t) + w_s \cdot S(t) - w_b \cdot B(t)$$
-  Where:
-  - $I(t) \in [0, 1]$: normalized user importance (`importance / 5`).
-  - $D(t) \in [0, 1.5]$: deadline urgency curve (overdue gets elevated urgency > `1.0`; due today/tomorrow rises steeply; no due date = neutral baseline).
-  - $E(t) \in [0, 1]$: quick-win / effort balance (`estimated_minutes` normalized inversely with soft cap).
-  - $S(t)$: status modifier (`in_progress` boost; `completed`/`archived` excluded from active queue).
-  - $B(t) \in \{0, 1\}$: blocked indicator (always `0` unless Tier 2 DAG marks prerequisite incomplete).
-- **Complexity:**
-  - `build_heap` (Floyd's heapify): $O(n)$
-  - `push` / `pop` / `update_priority` / `remove`: $O(\log n)$
-  - `peek`: $O(1)$
-  - `top_k(k)` (non-destructive via auxiliary mini-heap or pop-and-restore): $O(k \log n)$
-  - Space: $O(n)$
+```text
+If status in {completed, archived}:
+    score = 0.0
+Else:
+    score = PRIORITY_BASE_SCORE[priority]   # low=1.0, medium=2.0, high=3.0, critical=4.0
+          + deadline_urgency_bonus          # overdue (<0h) = +3.0
+                                            # <=24h         = +2.0
+                                            # <=72h         = +1.25
+                                            # <=168h (7d)   = +0.5
+                                            # >168h or None = +0.0
+          + status_modifier                 # in_progress   = +0.5
+                                            # todo          = +0.0
+Rounded to 2 decimal places.
+```
 
-### 4.2 `PrefixTrie` (`trie.py`) — Mandatory M5
-- **Internal Structure:** Tree of `TrieNode` objects with `children: dict[str, TrieNode]`, `is_end: bool`, and `entries: dict[int, int]` (mapping `task_id` → frequency/weight) stored cleanly so deletions never corrupt sibling prefixes.
-- **Normalization:** Lowercase, collapse whitespace, index full title + individual word tokens + tags so typing `"alg"` matches `"Revise DSA Algorithms"`.
-- **Ranking:** Matching tasks ranked by `(prefix_starts_title, weight/recency, shorter_title)`.
-- **Complexity:** (where $L$ = prefix length, $m$ = matched nodes in subtree, $k$ = result limit, $T$ = indexed token count)
-  - `insert(token, task_id)` / `delete(token, task_id)`: $O(|token|)$
-  - `autocomplete(prefix, limit=k)`: $O(L + m \log k)$ (with early pruning/frequency sorting)
-  - Space: $O(\sum |token|)$
-- **Thread Safety & Lifecycle:** Wrapped in `SearchIndexService` with per-user `dict[int, PrefixTrie]` protected by a `threading.RLock`, lazily hydrated from SQLite on cache miss, updated on every create/update/delete.
-
-### 4.3 `BoundedStack` (`undo_stack.py`) — Optional Tier 1
-- **Internal Structure:** Fixed-capacity LIFO stack (`max_size = 50` per user) storing immutable `UndoAction` snapshots (`CREATE`, `UPDATE`, `DELETE`, `STATUS_CHANGE`).
-- **Behavior:**
-  - Undoing `CREATE` deletes the created task.
-  - Undoing `DELETE` restores the full task row.
-  - Undoing `UPDATE` / `STATUS_CHANGE` restores the `before` field snapshot.
-- **Complexity:** `push` / `pop` / `peek`: $O(1)$ amortized; Space: $O(\text{max\_size})$.
-
-### 4.4 `TaskDAG` (`dependency_graph.py`) — Optional Tier 2
-- **Internal Structure:** Directed adjacency list (`prerequisite -> set[dependent]`) and reverse lookup (`dependent -> set[prerequisite]`).
-- **Operations:**
-  - **Cycle detection** before inserting edge `(u -> v)` via DFS reachability check: $O(V + E)$.
-  - **Topological sort** via Kahn's algorithm returning valid execution order: $O(V + E)$.
-  - **Blocked status** query (any prerequisite not `completed`): $O(\text{in-degree})$.
+> **Transparency Note:** `estimated_minutes` is stored for analytics only and is **not** weighted in `compute_priority_score`. Graph-based blocked penalties are **not implemented**. Because deadline urgency depends on the current time, `DSARegistry.refresh_heap_for_time(now)` re-scores and rebuilds the user's heap on read (`O(n)`) so overdue tasks rise immediately without requiring writes or restarts.
 
 ---
 
-## 5. Authentic ML Pipeline Architecture
+## 5. Endpoint Distinction: `BinaryMaxHeap` vs `TopKMinHeap` vs Recommender
 
-### 5.1 Shared Preprocessing (`backend/app/ml/preprocessing.py`)
-Single source of truth imported by **both** `train.py` and `classifier.py` to guarantee zero train/serve skew:
-- Lowercase conversion, strip URLs/punctuation noise, collapse whitespace.
-- Combine `title` (weighted 2× since titles carry strongest signal) + `description` + `tags`.
-
-### 5.2 Model & Training (`backend/app/ml/train.py`)
-- **Dataset:** Curated, documented CSV (`tasks_dataset.csv`) covering **7 practical productivity categories:** `Study`, `Coding`, `Work`, `Personal`, `Health`, `Finance`, `Admin`.
-- **Pipeline:** `scikit-learn` `Pipeline`:
-  1. `TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True, min_df=1, max_features=5000, stop_words="english")`
-  2. `MultinomialNB(alpha=0.5)` (tuned against simple baseline `alpha=1.0` via CV, only keeping best CV score)
-- **Evaluation Protocol (No Fake Numbers):**
-  - Stratified 80/20 holdout split (`random_state=42`).
-  - 5-fold Stratified Cross-Validation on training set.
-  - Writes exact computed outputs to `backend/ml/artifacts/metrics.json`:
-    - Dataset row count & class distribution
-    - Holdout `accuracy`, `macro_f1`, `weighted_f1`
-    - Per-class precision, recall, F1
-    - Confusion matrix
-    - CV mean & std
-    - Training timestamp & model version
-    - Explicit dataset provenance note (`"curated_seed_dataset"`)
-- **Persistence:** `joblib.dump(pipeline, "model.joblib")`.
-
-### 5.3 Inference & Recommender
-- **Classifier (`classifier.py`):** Exposes `predict(title, description, tags)` returning `{category, confidence, alternatives: [{category, probability} x3], model_version}`. Gracefully handles missing artifact with clear `503` / fallback hint to run `train.py`.
-- **Cosine Similarity (`recommender.py`, Tier 1):** Fits/reuses TF-IDF vectorizer over the authenticated user's own tasks only (zero cross-user vector leakage!) and computes `cosine_similarity` via NumPy/scikit-learn to return top-$k$ related tasks.
+- `GET /api/v1/tasks/prioritized` & `GET /api/v1/tasks/next` — use `BinaryMaxHeap` (`TaskPriorityQueue`) for full ordered ranking and `peek()` root access over pending tasks.
+- `GET /api/v1/tasks/recommendations?k=` — uses `TopKMinHeap` (`O(n log k)` time, `O(k)` space) to extract top-`k` urgent pending tasks **without** sorting all `n` tasks.
+- `GET /api/v1/ml/recommendations?k=` — uses per-user TF-IDF cosine similarity to the user's focus centroid blended with `normalized_urgency_score`, then passes the combined score into the same `TopKMinHeap`. Explicitly marked `quality_evaluated: false`.
 
 ---
 
-## 6. REST API Surface (`/api/v1`)
+## 6. Security & Multi-Tenant Isolation
 
-| Group | Method | Endpoint | Auth | Purpose |
-|---|---|---|---|---|
-| System | `GET` | `/api/v1/health` | Public | Liveness, DB check, ML model loaded flag |
-| Auth | `POST` | `/api/v1/auth/register` | Public | Create user account (returns JWT + safe user DTO) |
-| Auth | `POST` | `/api/v1/auth/login` | Public | Authenticate & issue JWT |
-| Auth | `GET` | `/api/v1/auth/me` | Required | Fetch current authenticated user profile |
-| Tasks | `GET` | `/api/v1/tasks` | Required | List user tasks (filter by status, category, search, sort, paginate) |
-| Tasks | `POST` | `/api/v1/tasks` | Required | Create task (optional `auto_classify=true`) |
-| Tasks | `GET` | `/api/v1/tasks/{task_id}` | Required | Get single task (404 if not owned by user) |
-| Tasks | `PATCH` | `/api/v1/tasks/{task_id}` | Required | Update task fields + sync Heap/Trie/Stack |
-| Tasks | `DELETE` | `/api/v1/tasks/{task_id}` | Required | Delete task + sync Heap/Trie/Stack |
-| Tasks | `GET` | `/api/v1/tasks/prioritized` | Required | Heap-ordered top-$k$ actionable tasks with score breakdown |
-| Tasks | `POST` | `/api/v1/tasks/undo` | Required | *(Tier 1)* Pop & execute last command from user's Undo Stack |
-| Tasks | `GET` | `/api/v1/tasks/{task_id}/similar` | Required | *(Tier 1)* Cosine similarity related tasks for current user |
-| Search | `GET` | `/api/v1/search/autocomplete?q=&limit=` | Required | Trie-based prefix autocomplete suggestions |
-| ML | `POST` | `/api/v1/ml/predict` | Required | Predict task category + confidence + top-3 probabilities |
-| ML | `GET` | `/api/v1/ml/metrics` | Required | Return genuine persisted `metrics.json` evaluation report |
-| Analytics | `GET` | `/api/v1/analytics/overview?days=14` | Required | Pandas/NumPy KPI summary + chart-ready series |
-| Deps | `GET` | `/api/v1/dependencies/order` | Required | *(Tier 2)* Kahn's topological execution order |
-| Deps | `POST` | `/api/v1/dependencies` | Required | *(Tier 2)* Add edge with cycle detection (`409` on cycle) |
-| Deps | `DELETE` | `/api/v1/dependencies/{dep_id}` | Required | *(Tier 2)* Remove dependency edge |
-
----
-
-## 7. Security & Multi-Tenant Isolation Design
-
-| Concern | Implementation |
+| Control | Implementation |
 |---|---|
-| Password Storage | `pwdlib` with **Argon2id** (memory-hard, salted, constant-time verify). Never plaintext or SHA-256. |
-| Token Management | Signed **JWT (HS256)** with `sub`, `iat`, `exp` (configurable expiry, default 24h). Secret loaded strictly from `.env`. |
-| Authorization / IDOR Prevention | Every repository method requires `user_id: int` parameter. Accessing another user's `task_id` returns `404 Not Found` (doesn't leak existence). |
-| Account Enumeration Protection | Login returns uniform `401 Invalid email or password` for both unknown emails and wrong passwords. |
-| Injection Safety | SQLAlchemy 2.0 ORM parameterized queries exclusively; Pydantic v2 strict validation on all inputs (length bounds, enums, integer ranges). |
-| Browser Security | Explicit CORS allowlist (`http://localhost:5173`), security response headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`). |
-| DSA Tenant Safety | Separate `BinaryMaxHeap`, `PrefixTrie`, `BoundedStack`, and `TaskDAG` instances per `user_id`; cosine similarity matrix built strictly from current user's rows. |
-| Secrets Hygiene | `.env`, `*.db`, `*.sqlite*`, `__pycache__`, `.venv`, `node_modules` excluded in `.gitignore`. |
+| Password Hashing | `pwdlib` with **Argon2id** (memory-hard, random per-password salt). |
+| JWT Signing & Validation | Pinned allowlist `ALLOWED_JWT_ALGORITHMS = {"HS256"}`. Startup fails if `JWT_SECRET_KEY` is missing, `<32` chars, or starts with `CHANGE_ME`. Default expiry: **60 minutes**. |
+| Token Revocation (Logout) | `POST /api/v1/auth/logout` stores token `jti` in SQLite `revoked_tokens`; `get_current_user` rejects revoked tokens and inactive/deleted users with `401`. |
+| Auth Rate Limiting | Thread-safe in-memory sliding window (`login`: `10/60s/IP`, `register`: `5/60s/IP`) returning `429` + `Retry-After`. Single-worker only. |
+| Input Bounds | Pydantic v2 `extra="forbid"`, password `8..128` (register) / `1..128` (login), tags `<=15` items / `<=30` chars, title `1..200`, description `<=4000`, `q` `1..100`, `k` `1..50/25`, `limit` `1..200/50/25`, `days` `7..90`, `tz_offset_minutes` `-720..840`. |
+| IDOR Prevention | Every repository method scopes by `user_id`; cross-user task IDs return `404`. Exhaustively verified in `test_security_hardening.py`. |
+| Security Headers & CORS | `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, explicit localhost CORS allowlist. |
+| Secrets & Pickle Hygiene | `.env`, `*.db`, `*.joblib` excluded from Git and confirmed absent from Git history. `joblib.load` loads only locally generated artifacts. |
 
-> **JWT Storage Trade-off (Interview Talking Point):** Storing JWT in `localStorage` is simple for a local Vite SPA demo, while `HttpOnly; SameSite=Lax; Secure` cookies protect against XSS token theft in production. Documenting this trade-off clearly (or upgrading to HttpOnly cookies in v2) is a strong placement-interview talking point.
+> **Known Trade-Off:** JWT is stored in `localStorage` for local SPA simplicity; migrate to `HttpOnly; SameSite=Lax; Secure` cookies before public hosting.
 
 ---
 
-## 8. Future Technology Upgrade Path
+## 7. Future Technology Upgrade Path (Not Yet Implemented)
 
-Because every concern sits behind a clean module boundary, upgrades require minimal localized edits:
-
-| Layer | Current (Zero-Cost Local) | Future Upgrade Target | Files Touched |
-|---|---|---|---|
-| Database | SQLite (WAL) | PostgreSQL + Alembic migrations | `db/session.py`, `DATABASE_URL` env var |
-| Auth | HS256 JWT (local SPA) | HttpOnly cookies + refresh rotation + OAuth2 | `core/security.py`, `api/v1/auth.py` |
-| ML Classifier | TF-IDF + MultinomialNB | LinearSVC / DistilBERT / fine-tuned encoder | `ml/train.py`, `ml/classifier.py` (same DTO contract) |
-| Search Index | In-memory per-user `PrefixTrie` | Redis Trie / PostgreSQL `pg_trgm` / Meilisearch | `services/search_service.py` |
-| Similarity | TF-IDF cosine similarity | `sentence-transformers` + `faiss-cpu` / `pgvector` | `ml/recommender.py` |
-| AI Assistant | *(v2 plugin seam)* | Local **Ollama** (`qwen2.5:3b`) or self-hosted RAG | `app/plugins/assistant/` |
-| PDF Intelligence | *(v2 plugin seam)* | `pypdf` extraction + task parser pipeline | `app/plugins/pdf_intel/` |
-| Deployment | Local Vite + Uvicorn | Docker Compose + GitHub Actions CI + Render/Railway | Add `Dockerfile`, `docker-compose.yml`, `.github/workflows/` |
+| Layer | Current | Future Upgrade Target |
+|---|---|---|
+| Database | SQLite (WAL) | PostgreSQL + Alembic |
+| Auth Storage | `localStorage` + `revoked_tokens` | `HttpOnly` cookies + refresh rotation |
+| DSA / Rate Limiter | In-process memory (1 worker) | Redis + `pg_trgm` / Meilisearch |
+| ML Classifier | TF-IDF + LogisticRegression | LinearSVC / fine-tuned multilingual encoder |
+| Dependencies | Unused `task_dependencies` stub | `TaskDAG` (cycle check + Kahn topo sort) |
+| Optional AI | Not implemented | PDF parsing (`pypdf`) / local Ollama RAG |
