@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.api.deps import get_db
+from app.core.rate_limit import reset_auth_rate_limiters
 from app.db.base import Base
 from app.db.session import build_engine
 from app.main import create_app
@@ -16,6 +17,7 @@ from app.services.dsa_service import dsa_registry
 def test_db_session(tmp_path: Path) -> Generator[Session, None, None]:
     """Create a fresh isolated SQLite database and clean DSA cache for every test."""
     dsa_registry.clear_all()
+    reset_auth_rate_limiters()
     db_file = tmp_path / "test_nexora.db"
     engine = build_engine(f"sqlite:///{db_file.as_posix()}")
     import app.db.models  # noqa: F401
@@ -33,6 +35,7 @@ def test_db_session(tmp_path: Path) -> Generator[Session, None, None]:
         yield session
     finally:
         dsa_registry.clear_all()
+        reset_auth_rate_limiters()
         session.close()
         Base.metadata.drop_all(bind=engine)
         engine.dispose()

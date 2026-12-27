@@ -7,15 +7,24 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
 
-  const logout = useCallback(() => {
+  const clearSession = useCallback(() => {
     setStoredToken(null)
     setUser(null)
   }, [])
 
+  const logout = useCallback(() => {
+    const token = getStoredToken()
+    if (token) {
+      // Best-effort server-side JWT revocation; clear localStorage regardless.
+      api.logout().catch(() => {})
+    }
+    clearSession()
+  }, [clearSession])
+
   useEffect(() => {
-    setUnauthorizedHandler(logout)
+    setUnauthorizedHandler(clearSession)
     return () => setUnauthorizedHandler(null)
-  }, [logout])
+  }, [clearSession])
 
   useEffect(() => {
     let active = true

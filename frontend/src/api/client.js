@@ -37,7 +37,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request(path, { method = 'GET', body, auth = true } = {}) {
+async function request(path, { method = 'GET', body, auth = true, triggerUnauthorized = true } = {}) {
   const headers = {}
   if (body !== undefined) {
     headers['Content-Type'] = 'application/json'
@@ -75,7 +75,7 @@ async function request(path, { method = 'GET', body, auth = true } = {}) {
   }
 
   if (!response.ok) {
-    if (response.status === 401 && auth && onUnauthorizedCallback) {
+    if (response.status === 401 && auth && triggerUnauthorized && onUnauthorizedCallback) {
       onUnauthorizedCallback()
     }
     const detail = data?.detail || `Request failed with status ${response.status}`
@@ -92,6 +92,7 @@ export const api = {
   // Auth
   register: (payload) => request('/auth/register', { method: 'POST', body: payload, auth: false }),
   login: (payload) => request('/auth/login', { method: 'POST', body: payload, auth: false }),
+  logout: () => request('/auth/logout', { method: 'POST', triggerUnauthorized: false }),
   me: () => request('/auth/me'),
 
   // Tasks CRUD

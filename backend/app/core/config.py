@@ -8,6 +8,9 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 
 
+ALLOWED_JWT_ALGORITHMS: frozenset[str] = frozenset({"HS256"})
+
+
 class Settings(BaseSettings):
     """Environment-driven configuration for NEXORA AI backend."""
 
@@ -26,7 +29,7 @@ class Settings(BaseSettings):
 
     jwt_secret_key: str
     jwt_algorithm: str = "HS256"
-    jwt_access_token_expire_minutes: int = 1440
+    jwt_access_token_expire_minutes: int = 60
 
     database_url: str = f"sqlite:///{(BACKEND_DIR / 'data' / 'nexora.db').as_posix()}"
 
@@ -43,6 +46,15 @@ class Settings(BaseSettings):
             raise ValueError(
                 "JWT_SECRET_KEY must be at least 32 characters and not a placeholder value."
             )
+        return cleaned
+
+    @field_validator("jwt_algorithm")
+    @classmethod
+    def validate_jwt_algorithm(cls, value: str) -> str:
+        cleaned = value.strip().upper()
+        if cleaned not in ALLOWED_JWT_ALGORITHMS:
+            allowed = ", ".join(sorted(ALLOWED_JWT_ALGORITHMS))
+            raise ValueError(f"JWT_ALGORITHM must be one of: {allowed}.")
         return cleaned
 
     @field_validator("jwt_access_token_expire_minutes")

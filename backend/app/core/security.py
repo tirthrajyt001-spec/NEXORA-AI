@@ -1,10 +1,11 @@
 from datetime import datetime, timedelta, timezone
 from typing import Any
+from uuid import uuid4
 
 import jwt
 from pwdlib import PasswordHash
 
-from app.core.config import get_settings
+from app.core.config import ALLOWED_JWT_ALGORITHMS, get_settings
 from app.core.exceptions import UnauthorizedError
 
 # Argon2id is memory-hard, salted, and recommended over SHA-256 or legacy bcrypt wrappers.
@@ -29,6 +30,7 @@ def create_access_token(subject: str, extra_claims: dict[str, Any] | None = None
 
     payload: dict[str, Any] = {
         "sub": subject,
+        "jti": uuid4().hex,
         "iat": int(now.timestamp()),
         "exp": int(expire.timestamp()),
         "type": "access",
@@ -40,13 +42,15 @@ def create_access_token(subject: str, extra_claims: dict[str, Any] | None = None
 
 
 def decode_access_token(token: str) -> dict[str, Any]:
-    """Decode and validate a JWT access token; raise UnauthorizedError if invalid/expired."""
+    """Decode and validate a JWT access token using a pinned algorithm allowlist."""
     settings = get_settings()
+    if settings.jwt_algorithm not in ALLOWED_JWT_ALGORITHMS:
+        raise UnauthorizedError("Unsupported JWT algorithm configuration.")
     try:
         payload = jwt.decode(
             token,
             settings.jwt_secret_key,
-            algorithms=[settings.jwt_algorithm],
+            algorithms=sorted(ALLOWED_JWT_ALGORITHMS),
             options={"require": ["sub", "exp", "iat"]},
         )
     except jwt.ExpiredSignatureError as exc:

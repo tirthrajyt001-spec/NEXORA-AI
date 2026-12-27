@@ -1,4 +1,5 @@
 from app.db.models.category_feedback import CategoryFeedback
+from app.db.models.revoked_token import RevokedToken
 from app.db.models.task import Task, TaskPriority, TaskStatus
 from app.db.models.task_dependency import TaskDependency
 from app.db.models.task_event import TaskEvent, TaskEventType
@@ -13,4 +14,5 @@ __all__ = [
     "TaskEventType",
     "TaskDependency",
     "CategoryFeedback",
+    "RevokedToken",
 ]

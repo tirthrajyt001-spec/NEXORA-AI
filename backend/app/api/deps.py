@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.core.exceptions import UnauthorizedError
 from app.core.security import decode_access_token
+from app.db.models.revoked_token import RevokedToken
 from app.db.models.user import User
 from app.db.session import SessionLocal
 from app.repositories.user_repo import UserRepository
@@ -36,6 +37,10 @@ def get_current_user(
         raise UnauthorizedError("Authentication token is required.")
 
     payload = decode_access_token(credentials.credentials)
+    jti = payload.get("jti")
+    if isinstance(jti, str) and db.get(RevokedToken, jti) is not None:
+        raise UnauthorizedError("Token has been revoked. Please log in again.")
+
     subject = payload.get("sub")
     if subject is None:
         raise UnauthorizedError("Invalid token subject.")
