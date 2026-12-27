@@ -39,7 +39,8 @@ export class ApiError extends Error {
 
 async function request(path, { method = 'GET', body, auth = true, triggerUnauthorized = true } = {}) {
   const headers = {}
-  if (body !== undefined) {
+  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData
+  if (body !== undefined && !isFormData) {
     headers['Content-Type'] = 'application/json'
   }
   if (auth) {
@@ -54,7 +55,7 @@ async function request(path, { method = 'GET', body, auth = true, triggerUnautho
     response = await fetch(`${API_BASE}${path}`, {
       method,
       headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body),
     })
   } catch {
     throw new ApiError(
@@ -134,4 +135,16 @@ export const api = {
     const tzOffset = -new Date().getTimezoneOffset()
     return request(`/analytics/overview?days=${days}&tz_offset_minutes=${tzOffset}`)
   },
+
+  // Document Intelligence (PyPDF + TF-IDF Cosine Similarity + Top-K Min-Heap)
+  getDocumentProviders: () => request('/documents/providers', { auth: false }),
+  listDocuments: () => request('/documents'),
+  uploadDocument: (file) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    return request('/documents/upload', { method: 'POST', body: formData })
+  },
+  getDocumentChunks: (documentId) => request(`/documents/${documentId}/chunks`),
+  deleteDocument: (documentId) => request(`/documents/${documentId}`, { method: 'DELETE' }),
+  searchDocuments: (payload) => request('/documents/search', { method: 'POST', body: payload }),
 }

@@ -283,4 +283,4 @@ Rounded to 2 decimal places.
 | DSA / Rate Limiter | In-process memory (1 worker) | Redis + `pg_trgm` / Meilisearch |
 | ML Classifier | TF-IDF + LogisticRegression | LinearSVC / fine-tuned multilingual encoder |
 | Dependencies | Unused `task_dependencies` stub | `TaskDAG` (cycle check + Kahn topo sort) |
-| Optional AI | Not implemented | PDF parsing (`pypdf`) / local Ollama RAG |
+| Document QA | Extractive PDF retrieval (`pypdf` + TF-IDF) | Dense embeddings / Ollama RAG via `DocumentAnswerProvider` |

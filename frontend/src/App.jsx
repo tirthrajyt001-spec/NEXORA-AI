@@ -12,6 +12,7 @@ import { DashboardPage } from './pages/DashboardPage'
 import { TasksPage } from './pages/TasksPage'
 import { SearchPage } from './pages/SearchPage'
 import { AnalyticsPage } from './pages/AnalyticsPage'
+import { DocumentsPage } from './pages/DocumentsPage'
 import { AboutPage } from './pages/AboutPage'
 
 function FullPageLoader() {
@@ -72,6 +73,7 @@ export default function App() {
                   <Route path="/dashboard" element={<DashboardPage />} />
                   <Route path="/tasks" element={<TasksPage />} />
                   <Route path="/search" element={<SearchPage />} />
+                  <Route path="/documents" element={<DocumentsPage />} />
                   <Route path="/analytics" element={<AnalyticsPage />} />
                   <Route path="/about" element={<AboutPage />} />
                 </Route>

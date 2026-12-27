@@ -5,6 +5,7 @@ import {
   CheckSquare,
   ChevronLeft,
   ChevronRight,
+  FileText,
   Info,
   LayoutDashboard,
   LogOut,
@@ -25,6 +26,7 @@ const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/tasks', label: 'Smart Tasks', icon: CheckSquare },
   { to: '/search', label: 'Intelligent Search', icon: Search },
+  { to: '/documents', label: 'Documents (PDF)', icon: FileText },
   { to: '/analytics', label: 'Analytics', icon: BarChart3 },
   { to: '/about', label: 'About Project', icon: Info },
 ]

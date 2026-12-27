@@ -19,11 +19,11 @@
    - `BoundedStack` (LIFO undo stack with real SQLite rollback, PK-reuse guard, event/feedback relinking, and stale-snapshot conflict checks)
 5. **Heuristic Similarity & Focus Recommendations** — Per-user TF-IDF + cosine similarity combined with `normalized_urgency_score` (explicitly NOT a probability and NOT offline-evaluated).
 6. **Productivity Analytics & Transparency Dashboard** — Pandas + NumPy aggregations with client timezone offset support (e.g. `+330` for IST), Recharts visualizations, and live ML evaluation metrics/confusion matrix.
+7. **Document Intelligence (Extractive PDF Search)** — Secure PDF upload, `pypdf` text extraction, page-scoped overlapping chunking, per-user TF-IDF cosine similarity + `TopKMinHeap` retrieval with exact page citations, document deletion, and a modular `DocumentAnswerProvider` interface (`ExtractivePassageProvider` active; `OllamaProviderStub` disabled). Clearly distinguished from generative AI QA. See [DOCUMENT_INTELLIGENCE.md](DOCUMENT_INTELLIGENCE.md).
 
 ### Not Implemented (Future Work)
 - **Graph-based Task Dependencies (DAG):** DB table stub (`backend/app/db/models/task_dependency.py`) exists; graph engine, API, and UI are **not implemented**.
-- **PDF Intelligence:** Not implemented (future roadmap).
-- **Local AI Assistant (Ollama):** Not implemented (future roadmap).
+- **Local AI Assistant (Ollama Generative QA):** Modular stub exists (`doc_providers.py`); not enabled in this build.
 
 ---
 
@@ -131,13 +131,20 @@ npm run build
 | ML | `GET` | `/api/v1/ml/recommendations` | Required | Cosine similarity + `normalized_urgency_score` via `TopKMinHeap` |
 | ML | `GET` | `/api/v1/tasks/{task_id}/similar` | Required | Similar tasks for the user via TF-IDF cosine similarity |
 | Analytics | `GET` | `/api/v1/analytics/overview` | Required | Pandas/NumPy KPIs & trends (`days`, `tz_offset_minutes`) |
+| Documents | `GET` | `/api/v1/documents/providers` | Public | List active extractive provider & Ollama stub status |
+| Documents | `POST` | `/api/v1/documents/upload` | Required | Validate, extract (`pypdf`), chunk & store PDF (`201`) |
+| Documents | `GET` | `/api/v1/documents` | Required | List current user's uploaded PDFs |
+| Documents | `GET` | `/api/v1/documents/{document_id}` | Required | Get single document metadata (`404` if not owned) |
+| Documents | `GET` | `/api/v1/documents/{document_id}/chunks` | Required | Inspect page-referenced extracted chunks |
+| Documents | `POST` | `/api/v1/documents/search` | Required | Extractive Top-K TF-IDF cosine retrieval with page refs |
+| Documents | `DELETE` | `/api/v1/documents/{document_id}` | Required | Delete document, chunks & stored PDF (`204`) |
 
 ---
 
 ## Real Verified Results (Latest Run)
 
-- **Pytest Suite:** **`55 passed, 34 warnings in 20.09s`**, **`95%`** statement coverage (`2547` stmts, `138` miss).
-- **Frontend:** `oxlint` **`0 errors, 6 warnings`** · `vite build` **`built in 1.39s`** (`dist/assets/index-BB-f8qUD.js` `844.21 kB`, gzip `241.17 kB`).
+- **Pytest Suite:** **`62 passed, 34 warnings in 21.35s`**, **`95%`** statement coverage (`2998` stmts, `158` miss).
+- **Frontend:** `oxlint` **`0 errors, 7 warnings`** · `vite build` **`built in 1.62s`** (`dist/assets/index-DcXFeG40.js` `861.08 kB`, gzip `244.98 kB`).
 - **ML Classifier (`v20261227_111344`, `evaluation_status: development_estimate_optimistically_biased`):**
   - Dataset: `432` unique synthetic rows, `151` semantic groups (`StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=42)`, zero text & zero group overlap).
   - Selected strictly by train-only CV: **`logistic_regression`** — CV Macro-F1 **`0.4773 ± 0.0222`**, Holdout Accuracy **`0.5942`** (41/69, 95% Wilson CI `[0.4764, 0.7021]`), Holdout Macro-F1 **`0.5964`**.
@@ -180,5 +187,6 @@ npm run build
 - [ARCHITECTURE.md](ARCHITECTURE.md) — System design, DB schema, exact scoring formula, security & upgrade path
 - [DSA_DOCUMENTATION.md](DSA_DOCUMENTATION.md) — Pure-Python DSA designs, verified Big-O complexity, real benchmarks
 - [ML_DOCUMENTATION.md](ML_DOCUMENTATION.md) — Dataset grouping, honest tuning history, CV selection, blind test hook
+- [DOCUMENT_INTELLIGENCE.md](DOCUMENT_INTELLIGENCE.md) — Extractive PDF search, PyPDF pipeline, provider seam & limitations
 - [TEST_REPORT.md](TEST_REPORT.md) — Fresh verification results, warnings, Playwright E2E history
 - [PROJECT_PLAN.md](PROJECT_PLAN.md) & [TASKS.md](TASKS.md) — Original plan and honest implementation checklist

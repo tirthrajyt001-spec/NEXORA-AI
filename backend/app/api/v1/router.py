@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.deps import DbSession
-from app.api.v1 import analytics, auth, dsa, ml, search, tasks
+from app.api.v1 import analytics, auth, documents, dsa, ml, search, tasks
 from app.core.config import get_settings
 from app.db.session import check_db_health
 from app.schemas.task import HealthResponse
@@ -33,3 +33,4 @@ api_router.include_router(search.router)
 api_router.include_router(dsa.router)
 api_router.include_router(ml.router)
 api_router.include_router(analytics.router)
+api_router.include_router(documents.router)

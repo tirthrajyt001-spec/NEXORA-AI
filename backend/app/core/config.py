@@ -33,6 +33,12 @@ class Settings(BaseSettings):
 
     database_url: str = f"sqlite:///{(BACKEND_DIR / 'data' / 'nexora.db').as_posix()}"
 
+    # Document Intelligence (local free storage, strictly per-user namespaced)
+    documents_dir: str = str((BACKEND_DIR / "data" / "documents").resolve())
+    max_pdf_size_bytes: int = 10 * 1024 * 1024  # 10 MB
+    max_pdf_pages: int = 100
+    max_documents_per_user: int = 25
+
     cors_origins: Annotated[list[str], NoDecode] = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",

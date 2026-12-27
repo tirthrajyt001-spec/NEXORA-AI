@@ -41,7 +41,8 @@ Legend: `[x]` Done · `[ ]` Pending · `[!]` Not Implemented / Deferred
 - [x] Windows startup scripts: `start_backend.bat`, `start_frontend.bat`
 
 ### Testing & Documentation
-- [x] Full `pytest --cov=app --cov-report=term-missing`: **`55 passed, 34 warnings in 20.09s`, `95%` coverage**
+- [x] Document Intelligence (`pypdf` + chunking + TF-IDF cosine + `TopKMinHeap` + provider seam + `/documents` UI)
+- [x] Full `pytest --cov=app --cov-report=term-missing`: **`62 passed, 34 warnings in 21.35s`, `95%` coverage**
 - [x] Exhaustive two-user isolation matrix across all endpoints (`test_security_hardening.py`)
 - [x] Root [README.md](README.md) with fresh-clone setup, API table, real results, limitations, and demo script
 - [x] All docs synced with real code/metrics and relative links only (zero `file:///` links)
@@ -51,6 +52,5 @@ Legend: `[x]` Done · `[ ]` Pending · `[!]` Not Implemented / Deferred
 ## Pending / Not Implemented
 - [ ] Optional user-supplied hand-written `backend/app/ml/data/blind_test.csv` for unbiased final evaluation
 - [!] **Graph-based Task Dependencies (`DAG`):** NOT implemented (only unused DB stub exists)
-- [!] **PDF Intelligence:** NOT implemented (future roadmap)
-- [!] **Local AI Assistant (Ollama):** NOT implemented (future roadmap)
+- [!] **Local AI Assistant (Ollama):** NOT implemented (stub only in `doc_providers.py`)
 - [!] **Optional `backend/scripts/seed_demo.py`:** NOT created

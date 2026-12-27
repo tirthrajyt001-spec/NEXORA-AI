@@ -1,4 +1,5 @@
 from app.db.models.category_feedback import CategoryFeedback
+from app.db.models.document import Document, DocumentChunk
 from app.db.models.revoked_token import RevokedToken
 from app.db.models.task import Task, TaskPriority, TaskStatus
 from app.db.models.task_dependency import TaskDependency
@@ -15,4 +16,6 @@ __all__ = [
     "TaskDependency",
     "CategoryFeedback",
     "RevokedToken",
+    "Document",
+    "DocumentChunk",
 ]
