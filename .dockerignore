@@ -1,0 +1,49 @@
+# Version control & docs noise
+.git/
+.github/
+*.md
+!README.md
+
+# Secrets & local runtime state (NEVER bake into container image)
+.env
+backend/.env
+frontend/.env
+*.pem
+*.key
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+backend/data/
+
+# Python virtualenvs & caches
+.venv/
+venv/
+backend/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Node & local build outputs (rebuilt cleanly in Docker Stage 1)
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# ML binaries (retrained cleanly during Docker Stage 2)
+backend/app/ml/artifacts/*.joblib
+backend/app/ml/artifacts/*.pkl
+
+# IDE, OS & scripts
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+start_backend.bat
+start_frontend.bat

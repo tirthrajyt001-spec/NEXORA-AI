@@ -44,6 +44,9 @@ class Settings(BaseSettings):
         "http://127.0.0.1:5173",
     ]
 
+    # Optional single-container deployment: serve built React Vite `dist/` from FastAPI.
+    frontend_dist_dir: str | None = None
+
     @field_validator("jwt_secret_key")
     @classmethod
     def validate_secret_key(cls, value: str) -> str:

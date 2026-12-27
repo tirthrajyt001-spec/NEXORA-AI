@@ -74,7 +74,23 @@ Copy-Item .env.example .env
 > .venv\Scripts\python.exe -m app.ml.train --blind-test app/ml/data/blind_test.csv
 > ```
 
-### 2. Frontend Setup
+### 2. Local Docker / Hugging Face Spaces Single-App Deployment
+
+NEXORA AI includes a multi-stage [Dockerfile](Dockerfile) that builds the React frontend, trains the ML classifier cleanly during image build, and serves **both** the SPA and `/api/v1/*` from one FastAPI container on port `7860` (non-root UID `1000`, `--workers 1`).
+
+See [DEPLOYMENT.md](DEPLOYMENT.md) for step-by-step free Hugging Face Docker Spaces deployment, GitHub Actions CI (`.github/workflows/ci.yml`), required secrets (`JWT_SECRET_KEY`), and **ephemeral database/PDF persistence limitations**.
+
+### 3. Windows One-Click Startup Scripts
+
+```powershell
+# Terminal 1 (Backend on port 8000; auto-trains ML model if missing)
+.\start_backend.bat
+
+# Terminal 2 (Frontend on port 5173)
+.\start_frontend.bat
+```
+
+### 4. Manual Local Frontend Setup
 ```powershell
 cd frontend
 npm install
@@ -84,7 +100,7 @@ npm run dev -- --host 127.0.0.1 --port 5173
 Open `http://127.0.0.1:5173`. Swagger API docs are at `http://127.0.0.1:8000/docs`.  
 Convenience scripts on Windows: `start_backend.bat` and `start_frontend.bat`.
 
-### 3. Run Verification Checks
+### 5. Run Verification Checks
 ```powershell
 # Backend tests + coverage
 cd backend
@@ -143,8 +159,9 @@ npm run build
 
 ## Real Verified Results (Latest Run)
 
-- **Pytest Suite:** **`62 passed, 34 warnings in 21.35s`**, **`95%`** statement coverage (`2998` stmts, `158` miss).
-- **Frontend:** `oxlint` **`0 errors, 7 warnings`** · `vite build` **`built in 1.62s`** (`dist/assets/index-DcXFeG40.js` `861.08 kB`, gzip `244.98 kB`).
+- **Pytest Suite:** **`63 passed, 34 warnings in 26.35s`**, **`95%`** statement coverage (`3027` stmts, `161` miss).
+- **Frontend:** `oxlint` **`0 errors, 7 warnings`** · `vite build` **`built in 4.83s`** (`dist/assets/index-DcXFeG40.js` `861.08 kB`, gzip `244.98 kB`).
+- **Single-App Smoke Test (FastAPI serving `frontend/dist` on port `17860`):** `HEALTH ok`, `SPA_ROOT 200`, `SPA_DEEP_ROUTE /documents 200`, `API_JSON_404 404`, `REGISTER 201`, `TASK 1 (Education)`, `TRIE_COUNT 1`, `PDF_SEARCH_PAGE 2 (generative_ai_used=false)`, `PDF_DELETE 204`, `LOGOUT_REVOKED 401`.
 - **ML Classifier (`v20261227_111344`, `evaluation_status: development_estimate_optimistically_biased`):**
   - Dataset: `432` unique synthetic rows, `151` semantic groups (`StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=42)`, zero text & zero group overlap).
   - Selected strictly by train-only CV: **`logistic_regression`** — CV Macro-F1 **`0.4773 ± 0.0222`**, Holdout Accuracy **`0.5942`** (41/69, 95% Wilson CI `[0.4764, 0.7021]`), Holdout Macro-F1 **`0.5964`**.
@@ -162,6 +179,7 @@ npm run build
 ## Known Limitations
 
 - **Single Server Worker Required:** `DSARegistry` (Heap, Trie, HashMap, Undo Stack) and auth rate limiters live in process memory (`threading.RLock`). Multi-worker Gunicorn/Uvicorn deployments require Redis/external storage.
+- **Ephemeral Free-Tier Storage:** On free Hugging Face Docker Spaces (or Render free tier), SQLite (`nexora.db`) and uploaded PDFs (`/app/backend/data/documents/`) reset on container restart/rebuild. Use external PostgreSQL + object storage for permanent data.
 - **Volatile Undo History:** Undo snapshots are lost on server restart (tasks themselves persist safely in SQLite; Heap/Trie/HashMap lazily re-hydrate on next request).
 - **JWT in `localStorage`:** Simple for a local Vite SPA demo, but vulnerable to XSS if untrusted scripts ever run. `HttpOnly; SameSite=Lax; Secure` cookies are recommended for production. Server-side revocation (`revoked_tokens`) + 60-minute expiry mitigate replay after logout.
 - **Trusted Pickle Warning (`joblib.load`):** `task_classifier.joblib` uses Python pickle serialization under the hood. Load **only** artifacts generated locally by `python -m app.ml.train` — never load untrusted `.joblib` files.
@@ -187,6 +205,7 @@ npm run build
 - [ARCHITECTURE.md](ARCHITECTURE.md) — System design, DB schema, exact scoring formula, security & upgrade path
 - [DSA_DOCUMENTATION.md](DSA_DOCUMENTATION.md) — Pure-Python DSA designs, verified Big-O complexity, real benchmarks
 - [ML_DOCUMENTATION.md](ML_DOCUMENTATION.md) — Dataset grouping, honest tuning history, CV selection, blind test hook
+- [DEPLOYMENT.md](DEPLOYMENT.md) — Free Hugging Face Docker Spaces & GitHub Actions deployment guide
 - [DOCUMENT_INTELLIGENCE.md](DOCUMENT_INTELLIGENCE.md) — Extractive PDF search, PyPDF pipeline, provider seam & limitations
 - [TEST_REPORT.md](TEST_REPORT.md) — Fresh verification results, warnings, Playwright E2E history
 - [PROJECT_PLAN.md](PROJECT_PLAN.md) & [TASKS.md](TASKS.md) — Original plan and honest implementation checklist
