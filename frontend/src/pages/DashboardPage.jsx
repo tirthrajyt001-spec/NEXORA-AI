@@ -505,9 +505,9 @@ export function DashboardPage() {
               Top-K Personalized Picks
             </h2>
             <span className="text-[11px] font-medium text-slate-400">
-              {recsRes?.strategy === 'tfidf_cosine_plus_priority_topk_heap'
+              {recsRes?.strategy === 'tfidf_cosine_plus_heuristic_urgency_topk_heap'
                 ? 'TF-IDF + Cosine + Heap'
-                : 'Urgency Cold Start'}
+                : 'Heuristic Urgency Cold Start'}
             </span>
           </div>
 

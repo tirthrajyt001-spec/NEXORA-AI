@@ -75,7 +75,9 @@ export function TaskFormModal({ open, onClose, initialTask = null, onSaved }) {
         top_k: 3,
       })
       setPrediction(res)
-      setCategory(res.category)
+      if (!res.low_confidence) {
+        setCategory(res.category)
+      }
       setAutoClassify(false)
     } catch (err) {
       setError(err.message || 'ML classification unavailable.')
@@ -245,10 +247,21 @@ export function TaskFormModal({ open, onClose, initialTask = null, onSaved }) {
 
             {prediction && (
               <div className="space-y-1.5">
-                <p className="text-xs text-slate-600 dark:text-slate-300">
-                  Predicted: <strong className="text-indigo-600 dark:text-indigo-300">{prediction.category}</strong>{' '}
-                  ({Math.round(prediction.confidence * 100)}% confidence · {prediction.model_name})
-                </p>
+                {prediction.low_confidence ? (
+                  <p className="text-xs text-amber-700 dark:text-amber-300 font-medium">
+                    Low confidence ({Math.round(prediction.confidence * 100)}% &lt;{' '}
+                    {Math.round(prediction.confidence_threshold * 100)}% threshold) — please choose
+                    a category manually below.
+                  </p>
+                ) : (
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
+                    Predicted:{' '}
+                    <strong className="text-indigo-600 dark:text-indigo-300">
+                      {prediction.category}
+                    </strong>{' '}
+                    ({Math.round(prediction.confidence * 100)}% confidence · {prediction.model_name})
+                  </p>
+                )}
                 <div className="flex flex-wrap gap-1.5">
                   {prediction.alternatives.map((alt) => (
                     <button

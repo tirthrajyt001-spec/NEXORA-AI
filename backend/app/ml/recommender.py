@@ -2,6 +2,10 @@
 
 Strictly user-scoped: vectors are constructed exclusively from the
 authenticated user's own tasks so zero vocabulary or content leaks across users.
+
+NOTE: The urgency term is a *heuristic normalized score* (NOT a calibrated
+probability), and recommendation quality has NOT been evaluated offline or
+with user studies.
 """
 
 from __future__ import annotations
@@ -24,6 +28,7 @@ class SimilarityRecommendation:
     task_id: int
     similarity_score: float
     priority_score: float
+    normalized_urgency_score: float
     combined_score: float
     reason: str
 
@@ -88,14 +93,17 @@ def find_similar_tasks(
         return []
 
     similarities = cosine_similarity(matrix[0:1], matrix[1:])[0]
+    max_priority = max((float(t.get("priority_score", 0.0)) for t in filtered), default=1.0) or 1.0
+
     entries: list[HeapEntry] = []
     for task, sim in zip(filtered, similarities):
         sim_val = round(float(sim), 4)
         if sim_val <= 0.0:
             continue
         p_score = float(task.get("priority_score", 0.0))
+        norm_urg = round(p_score / max_priority, 4)
         reason = (
-            f"Shares strong TF-IDF similarity ({sim_val:.2f}) "
+            f"TF-IDF cosine similarity {sim_val:.2f} "
             f"with '{target_task['title']}'."
         )
         entries.append(
@@ -107,6 +115,7 @@ def find_similar_tasks(
                     task_id=int(task["id"]),
                     similarity_score=sim_val,
                     priority_score=p_score,
+                    normalized_urgency_score=norm_urg,
                     combined_score=sim_val,
                     reason=reason,
                 ),
@@ -124,8 +133,11 @@ def recommend_personalized_tasks(
     k: int = 5,
 ) -> tuple[str, list[SimilarityRecommendation]]:
     """
-    Recommend top-K pending tasks personalized to the user's active/recent focus
-    using TF-IDF cosine similarity + normalized priority score + TopKMinHeap.
+    Recommend top-K pending tasks combining TF-IDF cosine similarity against the
+    user's active/completed focus centroid and a heuristic normalized urgency score.
+
+    Combined = 0.60 * normalized_urgency_score + 0.40 * cosine_similarity.
+    Recommendation quality has not been empirically evaluated.
     """
     if k <= 0 or not pending_tasks:
         return "none", []
@@ -149,13 +161,13 @@ def recommend_personalized_tasks(
     ]
     profile_texts = [txt for txt in profile_texts if txt]
 
-    # Normalize priority_score to [0, 1] so cosine similarity and urgency combine cleanly.
+    # Heuristic min-to-max scaling relative to user's pending max urgency (NOT a probability).
     max_priority = max((float(t.get("priority_score", 0.0)) for t in pending_tasks), default=1.0)
     if max_priority <= 0.0:
         max_priority = 1.0
 
     similarities = np.zeros(len(pending_tasks), dtype=float)
-    strategy = "priority_only_cold_start"
+    strategy = "heuristic_urgency_cold_start"
 
     if profile_texts:
         try:
@@ -165,27 +177,27 @@ def recommend_personalized_tasks(
             profile_matrix = all_matrix[len(pending_tasks) :]
             centroid = np.asarray(profile_matrix.mean(axis=0))
             similarities = cosine_similarity(pending_matrix, centroid).ravel()
-            strategy = "tfidf_cosine_plus_priority_topk_heap"
+            strategy = "tfidf_cosine_plus_heuristic_urgency_topk_heap"
         except ValueError:
-            strategy = "priority_only_cold_start"
+            strategy = "heuristic_urgency_cold_start"
 
     entries: list[HeapEntry] = []
     for task, sim in zip(pending_tasks, similarities):
         sim_val = round(float(max(0.0, sim)), 4)
         p_score = float(task.get("priority_score", 0.0))
-        norm_priority = p_score / max_priority
+        norm_urg = round(p_score / max_priority, 4)
 
-        if strategy == "tfidf_cosine_plus_priority_topk_heap":
-            combined = round(0.60 * norm_priority + 0.40 * sim_val, 4)
+        if strategy == "tfidf_cosine_plus_heuristic_urgency_topk_heap":
+            combined = round(0.60 * norm_urg + 0.40 * sim_val, 4)
             reason = (
-                f"Matches your active focus (similarity {sim_val:.2f}) "
-                f"with urgency score {p_score:.2f}."
+                f"Focus similarity {sim_val:.2f} + heuristic urgency score {p_score:.2f} "
+                f"(not empirically evaluated)."
             )
         else:
-            combined = round(norm_priority, 4)
+            combined = norm_urg
             reason = (
-                f"Ranked by urgency score {p_score:.2f} "
-                f"(complete or start tasks to personalize similarity)."
+                f"Ranked by heuristic urgency score {p_score:.2f} "
+                f"(complete or start tasks to enable focus similarity)."
             )
 
         entries.append(
@@ -197,6 +209,7 @@ def recommend_personalized_tasks(
                     task_id=int(task["id"]),
                     similarity_score=sim_val,
                     priority_score=p_score,
+                    normalized_urgency_score=norm_urg,
                     combined_score=combined,
                     reason=reason,
                 ),

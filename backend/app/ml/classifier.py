@@ -2,6 +2,10 @@
 
 Handles missing or unreadable model artifacts gracefully without crashing
 application startup or task CRUD.
+
+SECURITY NOTE: `joblib.load` uses Python pickle deserialization under the hood.
+Only load the locally generated `backend/app/ml/artifacts/task_classifier.joblib`
+artifact created by `python -m app.ml.train`. Never load untrusted `.joblib` files.
 """
 
 from __future__ import annotations
@@ -23,6 +27,7 @@ logger = get_logger(__name__)
 ML_DIR = Path(__file__).resolve().parent
 DEFAULT_MODEL_PATH = ML_DIR / "artifacts" / "task_classifier.joblib"
 DEFAULT_METRICS_PATH = ML_DIR / "artifacts" / "metrics.json"
+DEFAULT_FALLBACK_THRESHOLD = 0.45
 
 
 class ModelUnavailableError(RuntimeError):
@@ -33,6 +38,8 @@ class ModelUnavailableError(RuntimeError):
 class PredictionResult:
     category: str
     confidence: float
+    confidence_threshold: float
+    low_confidence: bool
     model_name: str
     model_version: str
     alternatives: list[dict[str, float | str]]
@@ -68,6 +75,7 @@ class TaskClassifierService:
             current_mtime = self.model_path.stat().st_mtime
             if self._bundle is None or self._loaded_mtime != current_mtime:
                 try:
+                    # Only load locally generated trusted artifacts (pickle risk).
                     loaded = joblib.load(self.model_path)
                     if not isinstance(loaded, dict) or "pipeline" not in loaded:
                         raise ValueError("Invalid artifact bundle format.")
@@ -94,9 +102,10 @@ class TaskClassifierService:
         tags: list[str] | None = None,
         top_k: int = 3,
     ) -> PredictionResult:
-        """Predict task category and calibrated/model class probabilities."""
+        """Predict task category and flag low-confidence outputs for manual choice."""
         bundle = self._load_bundle()
         pipeline = bundle["pipeline"]
+        threshold = float(bundle.get("confidence_threshold", DEFAULT_FALLBACK_THRESHOLD))
         text = build_feature_text(title=title, description=description, tags=tags)
         if not text:
             raise ValueError("Cannot classify empty task text.")
@@ -106,6 +115,7 @@ class TaskClassifierService:
         order = np.argsort(probs)[::-1]
 
         top_idx = int(order[0])
+        confidence = round(float(probs[top_idx]), 4)
         alternatives = [
             {
                 "category": str(classes[int(idx)]),
@@ -115,7 +125,9 @@ class TaskClassifierService:
         ]
         return PredictionResult(
             category=str(classes[top_idx]),
-            confidence=round(float(probs[top_idx]), 4),
+            confidence=confidence,
+            confidence_threshold=round(threshold, 4),
+            low_confidence=confidence < threshold,
             model_name=str(bundle.get("model_name", "unknown")),
             model_version=str(bundle.get("model_version", "unknown")),
             alternatives=alternatives,

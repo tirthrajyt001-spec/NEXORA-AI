@@ -103,13 +103,13 @@ def test_cosine_similarity_and_personalized_recommendations() -> None:
     assert similar[0].task_id == 2
     assert similar[0].similarity_score > 0.0
 
-    # Cold-start (no profile tasks) falls back honestly to urgency ranking
+    # Cold-start (no profile tasks) falls back honestly to heuristic urgency ranking
     cold_strategy, cold_recs = recommend_personalized_tasks(
         pending_tasks=candidates,
         profile_tasks=[],
         k=2,
     )
-    assert cold_strategy == "priority_only_cold_start"
+    assert cold_strategy == "heuristic_urgency_cold_start"
     assert cold_recs[0].task_id == 3  # highest urgency score
 
     # With active/completed DSA profile task -> task 2 gets strictly higher cosine similarity
@@ -118,7 +118,7 @@ def test_cosine_similarity_and_personalized_recommendations() -> None:
         profile_tasks=[target],
         k=2,
     )
-    assert warm_strategy == "tfidf_cosine_plus_priority_topk_heap"
+    assert warm_strategy == "tfidf_cosine_plus_heuristic_urgency_topk_heap"
     sim_by_id = {r.task_id: r.similarity_score for r in warm_recs}
     assert sim_by_id[2] > sim_by_id[3]
     assert sim_by_id[3] == 0.0

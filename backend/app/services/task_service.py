@@ -132,8 +132,10 @@ class TaskService:
                     description=payload.description,
                     tags=payload.tags,
                 )
-                category = prediction.category
                 ml_confidence = prediction.confidence
+                # Only auto-fill when confidence meets the train-OOF threshold.
+                if not prediction.low_confidence:
+                    category = prediction.category
             except (ModelUnavailableError, ValueError):
                 # Graceful fallback: preserve user-supplied category if ML artifact is absent.
                 category = payload.category
@@ -507,6 +509,7 @@ class TaskService:
                 rank=rank,
                 similarity_score=rec.similarity_score,
                 priority_score=rec.priority_score,
+                normalized_urgency_score=rec.normalized_urgency_score,
                 combined_score=rec.combined_score,
                 reason=rec.reason,
                 task=self._to_response(tasks_by_id[rec.task_id]),
@@ -552,6 +555,7 @@ class TaskService:
                 rank=rank,
                 similarity_score=rec.similarity_score,
                 priority_score=rec.priority_score,
+                normalized_urgency_score=rec.normalized_urgency_score,
                 combined_score=rec.combined_score,
                 reason=rec.reason,
                 task=self._to_response(tasks_by_id[rec.task_id]),

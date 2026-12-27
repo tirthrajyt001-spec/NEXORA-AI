@@ -72,6 +72,8 @@ def predict_category(
     return PredictCategoryResponse(
         category=result.category,
         confidence=result.confidence,
+        confidence_threshold=result.confidence_threshold,
+        low_confidence=result.low_confidence,
         model_name=result.model_name,
         model_version=result.model_version,
         alternatives=[CategoryAlternative(**alt) for alt in result.alternatives],

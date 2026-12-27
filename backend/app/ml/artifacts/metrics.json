@@ -1,18 +1,96 @@
 {
-  "model_version": "v20261227_093105",
-  "trained_at": "2026-12-27T09:31:05.230453+00:00",
-  "selected_model": "multinomial_naive_bayes",
-  "selection_criterion": "holdout_f1_macro -> cv_f1_macro_mean -> holdout_accuracy",
+  "model_version": "v20261227_111344",
+  "trained_at": "2026-12-27T11:13:44.478893+00:00",
+  "evaluation_status": "development_estimate_optimistically_biased",
+  "selected_model": "logistic_regression",
+  "selection_criterion": "train_only_cv_f1_macro_mean -> lower_cv_f1_macro_std",
+  "confidence_threshold": 0.25,
+  "confidence_threshold_source": "train_oof_stratified_group_kfold_target_acc_0.75",
+  "confidence_threshold_curve": [
+    {
+      "threshold": 0.25,
+      "covered": 262,
+      "coverage": 0.7218,
+      "selective_accuracy": 0.5878
+    },
+    {
+      "threshold": 0.3,
+      "covered": 161,
+      "coverage": 0.4435,
+      "selective_accuracy": 0.6335
+    },
+    {
+      "threshold": 0.35,
+      "covered": 82,
+      "coverage": 0.2259,
+      "selective_accuracy": 0.6829
+    },
+    {
+      "threshold": 0.4,
+      "covered": 41,
+      "coverage": 0.1129,
+      "selective_accuracy": 0.7073
+    },
+    {
+      "threshold": 0.45,
+      "covered": 21,
+      "coverage": 0.0579,
+      "selective_accuracy": 0.7143
+    },
+    {
+      "threshold": 0.5,
+      "covered": 9,
+      "coverage": 0.0248,
+      "selective_accuracy": 0.8889
+    },
+    {
+      "threshold": 0.55,
+      "covered": 7,
+      "coverage": 0.0193,
+      "selective_accuracy": 0.8571
+    },
+    {
+      "threshold": 0.6,
+      "covered": 4,
+      "coverage": 0.011,
+      "selective_accuracy": 1.0
+    },
+    {
+      "threshold": 0.65,
+      "covered": 3,
+      "coverage": 0.0083,
+      "selective_accuracy": 1.0
+    },
+    {
+      "threshold": 0.7,
+      "covered": 0,
+      "coverage": 0.0,
+      "selective_accuracy": 0.0
+    }
+  ],
+  "majority_class_baseline": {
+    "strategy": "most_frequent",
+    "holdout_accuracy": 0.058,
+    "holdout_accuracy_ci_95": [
+      0.0228,
+      0.1398
+    ],
+    "holdout_f1_macro": 0.0183
+  },
   "dataset": {
     "path": "tasks_dataset.csv",
     "source_type": "synthetic_demo_curated",
-    "provenance_note": "Hand-crafted synthetic demonstration dataset covering English, Hinglish, and Hindi (Devanagari). Intended for academic prototyping and NOT real-world production benchmark claims.",
+    "provenance_note": "Hand-crafted synthetic demonstration dataset covering English, Hinglish, and Hindi (Devanagari), grouped by semantic task (`group_id`). Intended for academic prototyping; NOT real-world production benchmark claims.",
     "unique_samples": 432,
+    "unique_groups": 151,
     "duplicates_removed": 0,
-    "train_samples": 345,
-    "test_samples": 87,
-    "test_size_ratio": 0.2,
+    "train_samples": 363,
+    "train_groups": 123,
+    "test_samples": 69,
+    "test_groups": 28,
     "train_test_overlap_count": 0,
+    "train_test_group_overlap_count": 0,
+    "split_strategy": "StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=42) fold 0",
     "categories": [
       "Education",
       "Career",
@@ -38,56 +116,62 @@
   "models": {
     "multinomial_naive_bayes": {
       "model_name": "multinomial_naive_bayes",
-      "cv_f1_macro_mean": 0.6458,
-      "cv_f1_macro_std": 0.0222,
+      "cv_f1_macro_mean": 0.4446,
+      "cv_f1_macro_std": 0.0329,
       "cv_fold_scores": [
-        0.6645,
-        0.6408,
-        0.6046,
-        0.662,
-        0.6569
+        0.486,
+        0.4378,
+        0.3889,
+        0.4678,
+        0.4428
       ],
-      "holdout_accuracy": 0.8276,
-      "holdout_precision_macro": 0.8386,
-      "holdout_recall_macro": 0.8325,
-      "holdout_f1_macro": 0.8272,
-      "holdout_f1_weighted": 0.8258,
+      "holdout_accuracy": 0.5652,
+      "holdout_accuracy_ci_95": [
+        0.4479,
+        0.6757
+      ],
+      "holdout_correct": 39,
+      "holdout_total": 69,
+      "holdout_precision_macro": 0.559,
+      "holdout_recall_macro": 0.6059,
+      "holdout_f1_macro": 0.5596,
+      "holdout_f1_weighted": 0.5698,
       "per_class": {
         "Education": {
-          "precision": 1.0,
-          "recall": 0.7333,
-          "f1_score": 0.8462,
-          "support": 15
+          "precision": 0.8182,
+          "recall": 0.4737,
+          "f1_score": 0.6,
+          "support": 19
         },
         "Career": {
-          "precision": 0.7647,
-          "recall": 1.0,
-          "f1_score": 0.8667,
-          "support": 13
+          "precision": 0.6923,
+          "recall": 0.6,
+          "f1_score": 0.6429,
+          "support": 15
         },
         "Work": {
-          "precision": 0.6875,
-          "recall": 0.7333,
-          "f1_score": 0.7097,
-          "support": 15
+          "precision": 0.4615,
+          "recall": 0.4615,
+          "f1_score": 0.4615,
+          "support": 13
         },
         "Personal": {
-          "precision": 0.9333,
-          "recall": 0.9333,
-          "f1_score": 0.9333,
-          "support": 15
+          "precision": 0.5455,
+          "recall": 0.75,
+          "f1_score": 0.6316,
+          "support": 8
         },
         "Health": {
-          "precision": 0.8333,
-          "recall": 0.6667,
-          "f1_score": 0.7407,
-          "support": 15
+          "precision": 0.4615,
+          "recall": 0.6,
+          "f1_score": 0.5217,
+          "support": 10
         },
         "Finance": {
-          "precision": 0.8125,
-          "recall": 0.9286,
-          "f1_score": 0.8667,
-          "support": 14
+          "precision": 0.375,
+          "recall": 0.75,
+          "f1_score": 0.5,
+          "support": 4
         }
       },
       "confusion_matrix": {
@@ -101,43 +185,43 @@
         ],
         "matrix": [
           [
-            11,
+            9,
+            3,
+            2,
+            2,
+            3,
+            0
+          ],
+          [
+            1,
+            9,
+            4,
             0,
             1,
+            0
+          ],
+          [
             0,
+            1,
+            6,
             2,
+            2,
+            2
+          ],
+          [
+            0,
+            0,
+            0,
+            6,
+            1,
             1
           ],
           [
-            0,
-            13,
-            0,
-            0,
-            0,
-            0
-          ],
-          [
-            0,
-            4,
-            11,
-            0,
-            0,
-            0
-          ],
-          [
+            1,
             0,
             0,
             1,
-            14,
-            0,
-            0
-          ],
-          [
-            0,
-            0,
-            2,
-            1,
-            10,
+            6,
             2
           ],
           [
@@ -146,77 +230,98 @@
             1,
             0,
             0,
-            13
+            3
           ]
         ]
       },
       "per_language_accuracy": {
         "en": {
-          "samples": 29,
-          "accuracy": 0.7586
+          "samples": 21,
+          "correct": 13,
+          "accuracy": 0.619,
+          "accuracy_ci_95": [
+            0.4088,
+            0.7925
+          ]
         },
         "hi": {
-          "samples": 29,
-          "accuracy": 0.7931
+          "samples": 26,
+          "correct": 12,
+          "accuracy": 0.4615,
+          "accuracy_ci_95": [
+            0.2876,
+            0.6454
+          ]
         },
         "hinglish": {
-          "samples": 29,
-          "accuracy": 0.931
+          "samples": 22,
+          "correct": 14,
+          "accuracy": 0.6364,
+          "accuracy_ci_95": [
+            0.4295,
+            0.8027
+          ]
         }
       }
     },
     "logistic_regression": {
       "model_name": "logistic_regression",
-      "cv_f1_macro_mean": 0.6762,
-      "cv_f1_macro_std": 0.0265,
+      "cv_f1_macro_mean": 0.4773,
+      "cv_f1_macro_std": 0.0222,
       "cv_fold_scores": [
-        0.653,
-        0.6486,
-        0.6639,
-        0.7012,
-        0.714
+        0.5013,
+        0.4475,
+        0.4572,
+        0.5017,
+        0.4788
       ],
-      "holdout_accuracy": 0.8046,
-      "holdout_precision_macro": 0.8176,
-      "holdout_recall_macro": 0.8078,
-      "holdout_f1_macro": 0.8055,
-      "holdout_f1_weighted": 0.8047,
+      "holdout_accuracy": 0.5942,
+      "holdout_accuracy_ci_95": [
+        0.4764,
+        0.7021
+      ],
+      "holdout_correct": 41,
+      "holdout_total": 69,
+      "holdout_precision_macro": 0.589,
+      "holdout_recall_macro": 0.6684,
+      "holdout_f1_macro": 0.5964,
+      "holdout_f1_weighted": 0.5894,
       "per_class": {
         "Education": {
-          "precision": 1.0,
-          "recall": 0.7333,
-          "f1_score": 0.8462,
-          "support": 15
+          "precision": 0.6923,
+          "recall": 0.4737,
+          "f1_score": 0.5625,
+          "support": 19
         },
         "Career": {
-          "precision": 0.75,
-          "recall": 0.9231,
-          "f1_score": 0.8276,
-          "support": 13
+          "precision": 0.6923,
+          "recall": 0.6,
+          "f1_score": 0.6429,
+          "support": 15
         },
         "Work": {
-          "precision": 0.6471,
-          "recall": 0.7333,
-          "f1_score": 0.6875,
-          "support": 15
+          "precision": 0.6667,
+          "recall": 0.4615,
+          "f1_score": 0.5455,
+          "support": 13
         },
         "Personal": {
-          "precision": 0.875,
-          "recall": 0.9333,
-          "f1_score": 0.9032,
-          "support": 15
+          "precision": 0.5385,
+          "recall": 0.875,
+          "f1_score": 0.6667,
+          "support": 8
         },
         "Health": {
-          "precision": 0.8333,
-          "recall": 0.6667,
-          "f1_score": 0.7407,
-          "support": 15
+          "precision": 0.5,
+          "recall": 0.6,
+          "f1_score": 0.5455,
+          "support": 10
         },
         "Finance": {
-          "precision": 0.8,
-          "recall": 0.8571,
-          "f1_score": 0.8276,
-          "support": 14
+          "precision": 0.4444,
+          "recall": 1.0,
+          "f1_score": 0.6154,
+          "support": 4
         }
       },
       "confusion_matrix": {
@@ -230,70 +335,86 @@
         ],
         "matrix": [
           [
-            11,
+            9,
+            3,
+            2,
+            2,
+            3,
+            0
+          ],
+          [
+            2,
+            9,
+            1,
             0,
-            1,
-            1,
-            1,
+            2,
             1
           ],
           [
-            0,
-            12,
             1,
-            0,
-            0,
-            0
-          ],
-          [
-            0,
-            4,
-            11,
-            0,
-            0,
-            0
-          ],
-          [
-            0,
-            0,
             1,
-            14,
-            0,
-            0
-          ],
-          [
-            0,
-            0,
+            6,
             2,
             1,
-            10,
             2
           ],
           [
             0,
             0,
+            0,
+            7,
+            0,
+            1
+          ],
+          [
             1,
             0,
-            1,
-            12
+            0,
+            2,
+            6,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            4
           ]
         ]
       },
       "per_language_accuracy": {
         "en": {
-          "samples": 29,
-          "accuracy": 0.7241
+          "samples": 21,
+          "correct": 13,
+          "accuracy": 0.619,
+          "accuracy_ci_95": [
+            0.4088,
+            0.7925
+          ]
         },
         "hi": {
-          "samples": 29,
-          "accuracy": 0.7586
+          "samples": 26,
+          "correct": 14,
+          "accuracy": 0.5385,
+          "accuracy_ci_95": [
+            0.3546,
+            0.7124
+          ]
         },
         "hinglish": {
-          "samples": 29,
-          "accuracy": 0.931
+          "samples": 22,
+          "correct": 14,
+          "accuracy": 0.6364,
+          "accuracy_ci_95": [
+            0.4295,
+            0.8027
+          ]
         }
       }
     }
   },
+  "blind_test": null,
   "model_file": "task_classifier.joblib"
 }

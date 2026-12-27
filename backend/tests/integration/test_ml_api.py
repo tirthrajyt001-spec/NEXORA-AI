@@ -125,7 +125,8 @@ def test_similar_and_personalized_recommendations_isolated(client: TestClient) -
 
     recs = client.get("/api/v1/ml/recommendations?k=3", headers=ha)
     assert recs.status_code == 200
-    assert recs.json()["strategy"] == "tfidf_cosine_plus_priority_topk_heap"
+    assert recs.json()["strategy"] == "tfidf_cosine_plus_heuristic_urgency_topk_heap"
+    assert recs.json()["quality_evaluated"] is False
     assert recs.json()["items"][0]["task"]["id"] in (t1["id"], t2["id"])
 
 
